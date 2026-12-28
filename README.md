@@ -248,7 +248,8 @@ O workflow é acionado em pushes para `main` e branches `feat/**`, além de pull
 ### Em desenvolvimento
 - [x] Filtros por intervalo de datas na listagem administrativa.
 - [x] Edição dos dados da solicitação pelo painel administrativo.
-- [ ] Confirmação e trilha de auditoria para exclusões.
+- [x] Confirmação explícita antes de excluir uma solicitação.
+- [ ] Trilha de auditoria independente para exclusões.
 - [ ] Notificações de novas solicitações.
 - [ ] Testes de integração ponta a ponta.
 
