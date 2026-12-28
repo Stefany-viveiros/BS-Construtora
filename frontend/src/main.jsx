@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 
 import './styles.css';
+import AdminApp from './AdminApp.jsx';
 
 // ==========================================
 // CONFIGURAÇÕES
@@ -1465,8 +1466,12 @@ function App() {
 // INICIALIZAÇÃO
 // ==========================================
 
+const RootApp = window.location.pathname.startsWith('/admin')
+  ? AdminApp
+  : App;
+
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <App />
+    <RootApp />
   </React.StrictMode>
 );
