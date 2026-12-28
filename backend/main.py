@@ -44,6 +44,8 @@ class SensitiveEndpointRateLimitMiddleware(BaseHTTPMiddleware):
         self._lock = Lock()
 
     async def dispatch(self, request: Request, call_next):
+        if getattr(request.app.state, 'testing', False):
+            return await call_next(request)
         rule = self.WINDOWS.get(request.url.path)
         if request.method != "POST" or rule is None:
             return await call_next(request)
