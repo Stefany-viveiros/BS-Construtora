@@ -135,7 +135,7 @@ Ative o ambiente virtual.
 
 **Windows PowerShell**
 ```powershell
-.venv\\Scripts\\Activate.ps1
+.venv\Scripts\Activate.ps1
 ```
 
 **Linux, macOS ou Git Bash**
