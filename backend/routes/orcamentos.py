@@ -187,6 +187,11 @@ def excluir_orcamento(
         orcamento = db.query(Orcamento).filter(Orcamento.id == orcamento_id).first()
         if not orcamento:
             raise HTTPException(status_code=404, detail="Orçamento não encontrado.")
+        # Remove os eventos associados antes do registro principal para manter
+        # integridade também em bancos SQLite sem foreign_keys habilitado.
+        db.query(HistoricoOrcamento).filter(
+            HistoricoOrcamento.orcamento_id == orcamento_id
+        ).delete(synchronize_session=False)
         db.delete(orcamento)
         db.commit()
         return {"message": "Orçamento excluído com sucesso."}
