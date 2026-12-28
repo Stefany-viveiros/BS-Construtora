@@ -53,7 +53,9 @@ function AdminApp() {
 
   useEffect(() => {
     if (token) loadBudgets();
-  }, [token, page, loadBudgets]);
+    // A busca só consulta a API quando o formulário é enviado.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, page]);
 
   async function handleLogin(event) {
     event.preventDefault();
