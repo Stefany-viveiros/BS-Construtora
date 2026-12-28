@@ -46,4 +46,4 @@ jobs:
           SECRET_KEY: ci-test-secret-key-not-for-production
           ADMIN_USERNAME: ci-admin
           ADMIN_PASSWORD_HASH: "$argon2id$v=19$m=65536,t=3,p=4$YWJj$YWJj"
-        run: pytest -q tests
+        run: python -m pytest -q tests
