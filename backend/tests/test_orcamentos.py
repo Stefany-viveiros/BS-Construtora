@@ -419,3 +419,20 @@ def test_public_budget_submission_is_rate_limited(client):
     assert int(responses[5].headers["Retry-After"]) > 0
     assert responses[5].status_code == 429
     assert int(responses[5].headers["Retry-After"]) > 0
+
+
+def test_security_configuration_rejects_unknown_environment(monkeypatch):
+    import security
+
+    monkeypatch.setattr(security, "APP_ENV", "prodution")
+
+    with pytest.raises(RuntimeError, match="APP_ENV inválido"):
+        security.validate_security_configuration()
+
+
+def test_security_configuration_accepts_development_environment(monkeypatch):
+    import security
+
+    monkeypatch.setattr(security, "APP_ENV", "development")
+
+    security.validate_security_configuration()
