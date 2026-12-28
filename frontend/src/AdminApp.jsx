@@ -55,6 +55,9 @@ function AdminApp() {
   const [selectedStatus, setSelectedStatus] = useState('Recebido');
   const [statusNote, setStatusNote] = useState('');
   const [statusSaving, setStatusSaving] = useState(false);
+  const [editingBudget, setEditingBudget] = useState(false);
+  const [editForm, setEditForm] = useState({ nome: '', telefone: '', email: '', tipo: 'Residencial', cidade: '', descricao: '' });
+  const [editSaving, setEditSaving] = useState(false);
 
   const logout = useCallback(() => {
     sessionStorage.removeItem(TOKEN_KEY);
@@ -63,6 +66,7 @@ function AdminApp() {
     setTotal(0);
     setSelectedBudget(null);
     setBudgetHistory([]);
+    setEditingBudget(false);
     setPassword('');
     setAppliedSearch('');
     setSearch('');
@@ -162,6 +166,8 @@ function AdminApp() {
       });
       const data = await readResponse(response);
       setSelectedBudget(data);
+      setEditForm({ nome: data.nome || '', telefone: data.telefone || '', email: data.email || '', tipo: data.tipo || 'Residencial', cidade: data.cidade || '', descricao: data.descricao || '' });
+      setEditingBudget(false);
       setSelectedStatus(data.status || 'Recebido');
       const historyResponse = await fetch(`${API_URL}/api/orcamentos/${id}/historico`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -177,6 +183,43 @@ function AdminApp() {
       }
     } finally {
       setDetailLoading(false);
+    }
+  }
+
+  async function saveBudgetDetails() {
+    if (!selectedBudget || editSaving) return;
+    setEditSaving(true);
+    setDetailError('');
+    try {
+      const response = await fetch(`${API_URL}/api/orcamentos/${selectedBudget.id}`, {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ...editForm,
+          nome: editForm.nome.trim(),
+          telefone: editForm.telefone.trim(),
+          email: editForm.email.trim() || null,
+          cidade: editForm.cidade.trim() || null,
+          descricao: editForm.descricao.trim() || null,
+        }),
+      });
+      const updated = await readResponse(response);
+      setSelectedBudget(updated);
+      setEditForm({ nome: updated.nome || '', telefone: updated.telefone || '', email: updated.email || '', tipo: updated.tipo || 'Residencial', cidade: updated.cidade || '', descricao: updated.descricao || '' });
+      setEditingBudget(false);
+      await loadBudgets();
+    } catch (err) {
+      if (err.status === 401) {
+        logout();
+        setError('Sua sessão expirou. Entre novamente.');
+      } else {
+        setDetailError(err.message || 'Não foi possível salvar os dados do orçamento.');
+      }
+    } finally {
+      setEditSaving(false);
     }
   }
 
@@ -280,6 +323,21 @@ function AdminApp() {
             {detailError && <p className="admin-alert" role="alert">{detailError}</p>}
             {selectedBudget && (
               <div className="admin-detail-content">
+                <div className="admin-detail-actions">
+                  <button className="admin-detail-edit" onClick={() => setEditingBudget((value) => !value)}>{editingBudget ? 'Cancelar edição' : 'Editar dados'}</button>
+                </div>
+                {editingBudget ? (
+                  <div className="admin-edit-form">
+                    <label>Nome do cliente<input value={editForm.nome} maxLength={150} onChange={(event) => setEditForm((current) => ({ ...current, nome: event.target.value }))} /></label>
+                    <label>Telefone<input value={editForm.telefone} maxLength={15} onChange={(event) => setEditForm((current) => ({ ...current, telefone: event.target.value }))} /></label>
+                    <label>E-mail<input type="email" value={editForm.email} maxLength={150} onChange={(event) => setEditForm((current) => ({ ...current, email: event.target.value }))} /></label>
+                    <label>Tipo de projeto<select value={editForm.tipo} onChange={(event) => setEditForm((current) => ({ ...current, tipo: event.target.value }))}><option>Residencial</option><option>Comercial</option><option>Clínicas e Saúde</option><option>Reformas</option><option>Gerenciamento de Obras</option><option>Projetos e Consultoria</option></select></label>
+                    <label>Cidade<input value={editForm.cidade} maxLength={100} onChange={(event) => setEditForm((current) => ({ ...current, cidade: event.target.value }))} /></label>
+                    <label className="admin-edit-description">Descrição<textarea rows="4" maxLength={1000} value={editForm.descricao} onChange={(event) => setEditForm((current) => ({ ...current, descricao: event.target.value }))} /></label>
+                    <button className="admin-status-save" onClick={saveBudgetDetails} disabled={editSaving}>{editSaving ? 'Salvando...' : 'Salvar alterações'}</button>
+                  </div>
+                ) : (
+                <>
                 <div className="admin-detail-grid">
                   <div><small>CLIENTE</small><strong>{selectedBudget.nome}</strong></div>
                   <div><small>TIPO DE PROJETO</small><strong>{selectedBudget.tipo}</strong></div>
@@ -307,6 +365,8 @@ function AdminApp() {
                 <section className="admin-history"><h3>Histórico de atendimento</h3>
                   {budgetHistory.length === 0 ? <p>Nenhuma alteração registrada.</p> : <ol>{budgetHistory.map((entry) => <li key={entry.id}><strong>{entry.status_novo}</strong><span>{formatDate(entry.created_at)} · {entry.alterado_por}</span>{entry.observacao && <p>{entry.observacao}</p>}</li>)}</ol>}
                 </section>
+                </>
+                )}
                 <button className="admin-detail-back" onClick={() => setSelectedBudget(null)}><ChevronLeft size={16} /> Voltar à listagem</button>
               </div>
             )}
