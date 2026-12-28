@@ -153,8 +153,10 @@ pip install -r requirements-dev.txt
 Crie `backend/.env` com base em `backend/.env.example`:
 
 ```env
+APP_ENV=development
 PORT=8000
 FRONTEND_URL=http://localhost:5173
+# FRONTEND_URLS=https://seu-dominio.com,https://www.seu-dominio.com
 DATABASE_URL=sqlite:///./data/construtora.db
 SECRET_KEY=SUBSTITUA_POR_UMA_CHAVE_ALEATORIA_FORTE
 ADMIN_USERNAME=admin
@@ -238,7 +240,9 @@ O workflow é acionado em pushes para `main` e branches `feat/**`, além de pull
 
 - Segredos devem existir somente em variáveis de ambiente ou no gerenciador de secrets do ambiente de execução.
 - Não versione arquivos `.env`, senhas, tokens ou chaves privadas.
-- Configure `FRONTEND_URL` para a origem autorizada do frontend.
+- Configure `FRONTEND_URL` ou `FRONTEND_URLS` (lista separada por vírgulas) somente com as origens autorizadas do frontend; curingas são rejeitados.
+- Em produção, defina `APP_ENV=production`. A API exige uma `SECRET_KEY` forte (mínimo de 32 bytes) e um `ADMIN_PASSWORD_HASH` Argon2 configurado.
+- A API adiciona cabeçalhos básicos de proteção (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` e `Cache-Control: no-store`). O servidor de hospedagem também deve configurar HTTPS, HSTS e uma política CSP adequada ao frontend.
 - Utilize HTTPS e uma chave JWT forte e exclusiva fora do ambiente local.
 - O SQLite é a configuração padrão para desenvolvimento. Antes de operar em produção, avalie um banco gerenciado e persistente.
 - O limitador atual protege o formulário público (5 envios/minuto por IP) e o login (5 tentativas/15 minutos por IP) em cada processo da API. É uma proteção inicial em memória; em produção com múltiplas instâncias, substitua por um limitador compartilhado (por exemplo, Redis) e configure proxy confiável antes de usar IP encaminhado.
@@ -251,7 +255,7 @@ O workflow é acionado em pushes para `main` e branches `feat/**`, além de pull
 - [x] Filtros por intervalo de datas na listagem administrativa.
 - [x] Edição dos dados da solicitação pelo painel administrativo.
 - [x] Confirmação explícita antes de excluir uma solicitação.
-- [ ] Trilha de auditoria independente para exclusões.
+- [ ] Trilha de auditoria independente e retenção controlada para exclusões.
 - [ ] Notificações de novas solicitações.
 - [ ] Testes de integração ponta a ponta.
 
