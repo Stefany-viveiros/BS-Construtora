@@ -102,7 +102,7 @@ const budgetTypes = [
 const services = [
   {
     icon: Home,
-    title: 'Referência residencial',
+    title: 'Construção Residencial',
     description:
       'Construção de casas e espaços residenciais, desde pequenas obras até projetos de maior porte.',
   },
@@ -146,14 +146,14 @@ const projects = [
   {
     title: 'Construção Residencial',
     category: 'Residencial',
-    location: 'Imagem ilustrativa',
+    location: 'Referência visual',
     image:
       'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=85',
   },
   {
     title: 'Referência de reforma',
     category: 'Reforma',
-    location: 'São Paulo, SP',
+    location: 'Referência visual',
     image:
       'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1400&q=85',
   },
@@ -811,7 +811,7 @@ function App() {
               </span>
 
               <h2>
-                Antes e depois.
+                Referências de ambientes.
                 <br />
                 <em>Uma nova perspectiva.</em>
               </h2>
@@ -820,7 +820,7 @@ function App() {
             <div className="comparison">
               <img
                 src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1600&q=85"
-                alt="Ambiente depois da reforma"
+                alt="Referência visual de ambiente contemporâneo"
               />
 
               <div
@@ -831,7 +831,7 @@ function App() {
               >
                 <img
                   src="https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1600&q=85"
-                  alt="Ambiente antes da reforma"
+                  alt="Outra referência visual de ambiente"
                 />
               </div>
 
@@ -968,30 +968,11 @@ function App() {
               </h2>
             </div>
 
-            <div className="testimonials-grid">
-              {testimonials.map((testimonial) => (
-                <article
-                  className="testimonial"
-                  key={testimonial.name}
-                >
-                  <div className="testimonial-quote">
-                    “
-                  </div>
-
-                  <p>
-                    {testimonial.text}
-                  </p>
-
-                  <div className="testimonial-author">
-                    <span></span>
-
-                    <strong>
-                      {testimonial.name}
-                    </strong>
-                  </div>
-                </article>
-              ))}
-            </div>
+            <p className="testimonials-note">
+              A BS valoriza relações transparentes e experiências reais.
+              Depoimentos de clientes serão publicados somente com autorização,
+              após a realização dos serviços.
+            </p>
           </div>
         </section>
 
