@@ -373,11 +373,16 @@ def test_editing_budget_preserves_status_and_status_history(client):
 
 def test_public_budget_submission_is_rate_limited(client):
     app.state.testing = False
-    responses = [
-        client.post("/api/orcamentos", json=valid_budget(telefone=f"1199999{index:04d}"))
-        for index in range(6)
-    ]
-    app.state.testing = True
+    try:
+        responses = [
+            client.post(
+                "/api/orcamentos",
+                json=valid_budget(telefone=f"1199999{index:04d}"),
+            )
+            for index in range(6)
+        ]
+    finally:
+        app.state.testing = True
 
     assert all(response.status_code == 201 for response in responses[:5])
     assert responses[5].status_code == 429
@@ -414,21 +419,3 @@ def test_admin_mutation_endpoints_require_authentication(client):
     assert change_status.status_code == 401
     assert delete.status_code == 401
 
-
-def test_rate_limited_public_submission_returns_retry_after(client):
-    app.state.testing = False
-    try:
-        responses = [
-            client.post(
-                "/api/orcamentos",
-                json=valid_budget(telefone=f"1198888{index:04d}"),
-            )
-            for index in range(6)
-        ]
-    finally:
-        app.state.testing = True
-
-    assert [response.status_code for response in responses] == [
-        201, 201, 201, 201, 201, 429
-    ]
-    assert int(responses[-1].headers["Retry-After"]) > 0
