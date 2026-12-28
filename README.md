@@ -1,15 +1,15 @@
 # BS Construtora
 
-Aplicação web institucional da BS Construtora, com formulário público de solicitação de orçamento e API administrativa em desenvolvimento.
+Aplicação web institucional da BS Construtora, com formulário público de orçamento, API FastAPI e painel administrativo inicial.
 
-> **Status:** base institucional e API inicial implementadas. O painel administrativo completo, a gestão de obras e a área do cliente ainda não estão implementados. Não considere o sistema pronto para produção até concluir os itens de segurança, testes, configuração e publicação descritos neste documento.
+> **Status:** site institucional, captação de orçamentos, autenticação administrativa e primeira versão do painel de solicitações implementados na branch de desenvolvimento. Gestão completa de clientes/obras, notificações e deploy ainda não estão concluídos. O sistema precisa de configuração e validação local antes de produção.
 
 ## Visão geral
 
 - **Frontend:** React, Vite e Lucide React.
 - **Backend:** Python, FastAPI, Pydantic e SQLAlchemy.
 - **Banco local padrão:** SQLite.
-- **Autenticação administrativa:** JWT e hash de senha Argon2 via `pwdlib`.
+- **Autenticação administrativa:** JWT e hash de senha Argon2 via `pwdlib`.\n- **Painel administrativo inicial:** login em `/admin`, consulta paginada e busca de solicitações; o token é mantido em `sessionStorage` durante a sessão da aba.
 
 ## Estrutura
 
@@ -30,7 +30,7 @@ BS-Construtora/
 │   └── requirements-dev.txt
 ├── frontend/
 │   ├── public/images/
-│   ├── src/
+│   ├── src/\n│   │   ├── AdminApp.jsx\n│   │   └── admin.css
 │   ├── .env.example
 │   └── package.json
 ├── package.json
@@ -67,7 +67,7 @@ Inicie o frontend:
 npm run dev
 ```
 
-O Vite normalmente disponibiliza o site em `http://localhost:5173`.
+O Vite normalmente disponibiliza o site em `http://localhost:5173`.\n\nCom a API em execução e as credenciais administrativas configuradas, o painel inicial pode ser acessado em `http://localhost:5173/admin`.
 
 Gere o build:
 
