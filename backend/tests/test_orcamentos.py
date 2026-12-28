@@ -384,3 +384,51 @@ def test_public_budget_submission_is_rate_limited(client):
     assert int(responses[5].headers["Retry-After"]) > 0
     assert responses[5].status_code == 429
     assert int(responses[5].headers["Retry-After"]) > 0
+
+
+
+def test_api_responses_include_baseline_security_headers(client):
+    response = client.get("/api/health")
+
+    assert response.status_code == 200
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["X-Frame-Options"] == "DENY"
+    assert response.headers["Referrer-Policy"] == "no-referrer"
+    assert response.headers["Cache-Control"] == "no-store"
+
+
+def test_admin_mutation_endpoints_require_authentication(client):
+    created = client.post("/api/orcamentos", json=valid_budget()).json()
+
+    update = client.put(
+        f"/api/orcamentos/{created['id']}",
+        json=valid_budget(nome="Tentativa sem login"),
+    )
+    change_status = client.patch(
+        f"/api/orcamentos/{created['id']}/status",
+        json={"status": "Em análise"},
+    )
+    delete = client.delete(f"/api/orcamentos/{created['id']}")
+
+    assert update.status_code == 401
+    assert change_status.status_code == 401
+    assert delete.status_code == 401
+
+
+def test_rate_limited_public_submission_returns_retry_after(client):
+    app.state.testing = False
+    try:
+        responses = [
+            client.post(
+                "/api/orcamentos",
+                json=valid_budget(telefone=f"1198888{index:04d}"),
+            )
+            for index in range(6)
+        ]
+    finally:
+        app.state.testing = True
+
+    assert [response.status_code for response in responses] == [
+        201, 201, 201, 201, 201, 429
+    ]
+    assert int(responses[-1].headers["Retry-After"]) > 0
