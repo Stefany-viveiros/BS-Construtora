@@ -81,3 +81,25 @@ button{cursor:pointer}
 .admin-search select:focus,.admin-search input:focus{outline:2px solid #9aa99a;outline-offset:2px}
 @media(max-width:900px){.admin-panel-heading{align-items:flex-start;flex-direction:column}.admin-search{width:100%}.admin-search input{flex:1;min-width:130px}}
 @media(max-width:560px){.admin-search{align-items:stretch}.admin-search input,.admin-search select{width:100%;max-width:none}.admin-search button{width:100%}}
+
+
+/* Acompanhamento de status e trilha de auditoria */
+.admin-status-editor{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px;padding:18px;background:#f7f5ef;border:1px solid #e5e0d5}
+.admin-status-editor>div small,.admin-status-editor label{display:block;color:#77796f;font-size:10px;font-weight:800;letter-spacing:.06em}
+.admin-status-editor>div strong{display:block;margin-top:8px;color:#123c32;font-size:14px}
+.admin-status-editor label{display:flex;flex-direction:column;gap:7px}
+.admin-status-editor select,.admin-status-editor textarea{width:100%;padding:10px;border:1px solid #d9d6cd;background:#fff;color:#35423b;font:12px Manrope,Arial,sans-serif;letter-spacing:normal}
+.admin-status-editor textarea{resize:vertical;line-height:1.5}
+.admin-status-save{justify-self:start;padding:10px 14px;border:0;background:#123c32;color:#fff;font-size:11px;font-weight:800}
+.admin-status-save:disabled{opacity:.45;cursor:not-allowed}
+.admin-history{margin-top:24px}
+.admin-history h3{margin:0 0 12px;color:#123c32;font:22px 'DM Serif Display',Georgia,serif}
+.admin-history>p{color:#77796f;font-size:12px}
+.admin-history ol{display:grid;gap:0;margin:0;padding:0;list-style:none;border-left:2px solid #d8cfbd}
+.admin-history li{position:relative;padding:0 0 18px 16px}
+.admin-history li:before{position:absolute;top:3px;left:-6px;width:10px;height:10px;border-radius:50%;background:#9b8353;content:""}
+.admin-history li strong,.admin-history li span{display:block}
+.admin-history li strong{color:#26372f;font-size:12px}
+.admin-history li span{margin-top:4px;color:#85877f;font-size:10px}
+.admin-history li p{margin:6px 0 0;color:#4b554e;font-size:12px;line-height:1.6}
+@media(max-width:560px){.admin-status-editor{grid-template-columns:1fr}.admin-status-save{width:100%}}
