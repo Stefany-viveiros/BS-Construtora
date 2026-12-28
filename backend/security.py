@@ -49,6 +49,14 @@ def validate_security_configuration() -> None:
         )
     if "SUBSTITUA" in ADMIN_PASSWORD_HASH.upper():
         raise RuntimeError("ADMIN_PASSWORD_HASH ainda contém um valor de exemplo.")
+    try:
+        # Verify the encoded hash structure at startup; a mismatch is expected,
+        # because this is only a format/configuration check, not a login attempt.
+        password_hash.verify("configuration-validation-only", ADMIN_PASSWORD_HASH)
+    except Exception as exc:
+        raise RuntimeError(
+            "ADMIN_PASSWORD_HASH não contém um hash Argon2 válido."
+        ) from exc
 
 
 validate_security_configuration()
