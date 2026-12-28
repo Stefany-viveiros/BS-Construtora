@@ -27,16 +27,37 @@ app = FastAPI(
     description="API REST do site institucional da BS Construtora",
 )
 
+
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    """Add baseline browser security headers to API responses."""
+
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        response.headers.setdefault(
+            "Permissions-Policy",
+            "camera=(), microphone=(), geolocation=()",
+        )
+        response.headers.setdefault("Cache-Control", "no-store")
+        return response
+
+
 class SensitiveEndpointRateLimitMiddleware(BaseHTTPMiddleware):
     """Process-local protection for public form submissions and admin login.
 
     For multi-worker or multi-instance deployments, replace this with a
     shared limiter (for example Redis) before exposing the API publicly.
+    The client address is taken from the ASGI connection, never from an
+    untrusted X-Forwarded-For header.
     """
+
     WINDOWS = {
         "/api/orcamentos": (5, timedelta(minutes=1)),
         "/api/auth/login": (5, timedelta(minutes=15)),
     }
+    MAX_TRACKED_KEYS = 10_000
 
     def __init__(self, app):
         super().__init__(app)
@@ -44,8 +65,9 @@ class SensitiveEndpointRateLimitMiddleware(BaseHTTPMiddleware):
         self._lock = Lock()
 
     async def dispatch(self, request: Request, call_next):
-        if getattr(request.app.state, 'testing', False):
+        if getattr(request.app.state, "testing", False):
             return await call_next(request)
+
         rule = self.WINDOWS.get(request.url.path)
         if request.method != "POST" or rule is None:
             return await call_next(request)
@@ -57,27 +79,59 @@ class SensitiveEndpointRateLimitMiddleware(BaseHTTPMiddleware):
         cutoff = now - window
 
         with self._lock:
-            attempts = self._requests[key]
+            attempts = self._requests.get(key)
+            if attempts is None:
+                # Bound memory use under traffic from many distinct addresses.
+                if len(self._requests) >= self.MAX_TRACKED_KEYS:
+                    for tracked_key, tracked_attempts in list(self._requests.items()):
+                        while tracked_attempts and tracked_attempts[0] <= now - max(
+                            configured_window
+                            for path, (_, configured_window) in self.WINDOWS.items()
+                            if path == tracked_key[0]
+                        ):
+                            tracked_attempts.popleft()
+                        if not tracked_attempts:
+                            self._requests.pop(tracked_key, None)
+                attempts = self._requests[key]
+
             while attempts and attempts[0] <= cutoff:
                 attempts.popleft()
+
             if len(attempts) >= limit:
-                retry_after = max(1, int((attempts[0] + window - now).total_seconds()))
+                retry_after = max(
+                    1,
+                    int((attempts[0] + window - now).total_seconds()),
+                )
                 return JSONResponse(
                     status_code=429,
                     content={"detail": "Muitas tentativas. Aguarde antes de tentar novamente."},
                     headers={"Retry-After": str(retry_after)},
                 )
+
             attempts.append(now)
 
         return await call_next(request)
 
 
+app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(SensitiveEndpointRateLimitMiddleware)
 
+# Allow a comma-separated allowlist for deployments with more than one
+# trusted frontend origin. Wildcards are intentionally not accepted.
+configured_origins = os.getenv("FRONTEND_URLS") or os.getenv(
+    "FRONTEND_URL", "http://localhost:5173"
+)
+allowed_origins = [
+    origin.strip().rstrip("/")
+    for origin in configured_origins.split(",")
+    if origin.strip()
+]
+if not allowed_origins or "*" in allowed_origins:
+    raise RuntimeError("Configure FRONTEND_URL ou FRONTEND_URLS com origens explícitas.")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[os.getenv("FRONTEND_URL", "http://localhost:5173")],
+    allow_origins=allowed_origins,
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
@@ -89,7 +143,7 @@ def health():
     return {
         "status": "ok",
         "service": "BS Construtora API",
-        "time": datetime.now().isoformat(),
+        "time": datetime.now(timezone.utc).isoformat(),
     }
 
 
