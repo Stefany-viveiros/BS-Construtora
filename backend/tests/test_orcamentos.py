@@ -436,3 +436,14 @@ def test_security_configuration_accepts_development_environment(monkeypatch):
     monkeypatch.setattr(security, "APP_ENV", "development")
 
     security.validate_security_configuration()
+
+def test_security_configuration_rejects_malformed_argon2_hash(monkeypatch):
+    import security
+
+    monkeypatch.setattr(security, "APP_ENV", "production")
+    monkeypatch.setattr(security, "SECRET_KEY", "x" * 48)
+    monkeypatch.setattr(security, "ADMIN_USERNAME", "admin")
+    monkeypatch.setattr(security, "ADMIN_PASSWORD_HASH", "$argon2id$invalid")
+
+    with pytest.raises(RuntimeError, match="hash Argon2 válido"):
+        security.validate_security_configuration()
