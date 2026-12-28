@@ -77,7 +77,7 @@ button{cursor:pointer}
 
 /* Filtros administrativos */
 .admin-search{flex-wrap:wrap}
-.admin-search select,.admin-search input[aria-label="Filtrar por cidade"]{min-width:130px;max-width:180px;padding:8px;border:1px solid #e5e0d5;background:#fff;color:#39443d;font:11px inherit}
+.admin-search select,.admin-search input[aria-label="Filtrar por cidade"]{min-width:130px;max-width:180px;padding:8px;border:1px solid #e5e0d5;background:#fff;color:#39443d;font-size:11px;font-family:inherit}
 .admin-search select:focus,.admin-search input:focus{outline:2px solid #9aa99a;outline-offset:2px}
 @media(max-width:900px){.admin-panel-heading{align-items:flex-start;flex-direction:column}.admin-search{width:100%}.admin-search input{flex:1;min-width:130px}}
 @media(max-width:560px){.admin-search{align-items:stretch}.admin-search input,.admin-search select{width:100%;max-width:none}.admin-search button{width:100%}}
