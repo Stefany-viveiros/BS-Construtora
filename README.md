@@ -1,15 +1,17 @@
 # BS Construtora
 
-Aplicação web institucional da BS Construtora, com formulário público de orçamento, API FastAPI e painel administrativo inicial.
+Aplicação web institucional da BS Construtora, com formulário público de solicitação de orçamento, API FastAPI e painel administrativo protegido.
 
-> **Status:** site institucional, captação de orçamentos, autenticação administrativa e primeira versão do painel de solicitações implementados na branch de desenvolvimento. Gestão completa de clientes/obras, notificações e deploy ainda não estão concluídos. O sistema precisa de configuração e validação local antes de produção.
+> **Status:** site institucional, captação de solicitações, autenticação JWT e painel administrativo inicial estão implementados na branch de desenvolvimento. O painel oferece listagem paginada, busca por nome e visualização detalhada. Gestão de status/histórico, clientes, obras e deploy ainda estão pendentes. Não utilizar em produção antes das configurações e validações descritas neste documento.
 
 ## Visão geral
 
 - **Frontend:** React, Vite e Lucide React.
 - **Backend:** Python, FastAPI, Pydantic e SQLAlchemy.
 - **Banco local padrão:** SQLite.
-- **Autenticação administrativa:** JWT e hash de senha Argon2 via `pwdlib`.\n- **Painel administrativo inicial:** login em `/admin`, consulta paginada e busca de solicitações; o token é mantido em `sessionStorage` durante a sessão da aba.
+- **Autenticação administrativa:** JWT com hash de senha Argon2 via `pwdlib`.
+- **Painel administrativo:** `/admin`, com listagem paginada, busca e detalhes de solicitações. O token é mantido em `sessionStorage` durante a sessão da aba.
+- **Imagens do site:** referências visuais ilustrativas; não devem ser interpretadas como comprovação de obras executadas pela empresa.
 
 ## Estrutura
 
@@ -30,7 +32,11 @@ BS-Construtora/
 │   └── requirements-dev.txt
 ├── frontend/
 │   ├── public/images/
-│   ├── src/\n│   │   ├── AdminApp.jsx\n│   │   └── admin.css
+│   ├── src/
+│   │   ├── AdminApp.jsx
+│   │   ├── admin.css
+│   │   ├── main.jsx
+│   │   └── styles.css
 │   ├── .env.example
 │   └── package.json
 ├── package.json
@@ -40,26 +46,26 @@ BS-Construtora/
 ## Pré-requisitos
 
 - Git
-- Node.js 22 ou compatível com a versão do Vite instalada
-- Python 3.12 ou superior
+- Node.js 22 ou versão compatível com o Vite instalado
 - npm
+- Python 3.12 ou superior
 
 ## Configurar o frontend
 
-No terminal, na raiz do repositório:
+Na raiz do repositório:
 
 ```bash
 npm ci
 ```
 
-Crie `frontend/.env` usando `frontend/.env.example` como referência:
+Crie `frontend/.env` com base em `frontend/.env.example`:
 
 ```env
 VITE_API_URL=http://localhost:8000
 VITE_WHATSAPP_NUMBER=
 ```
 
-O número do WhatsApp deve ser informado com DDI e DDD, somente dígitos. Se ficar vazio, o atalho de WhatsApp não será exibido. Não use número de exemplo em produção.
+O número do WhatsApp deve ser o contato real da empresa, com DDI e DDD, somente dígitos. Se permanecer vazio, o atalho não será exibido. Não utilize números fictícios.
 
 Inicie o frontend:
 
@@ -67,9 +73,9 @@ Inicie o frontend:
 npm run dev
 ```
 
-O Vite normalmente disponibiliza o site em `http://localhost:5173`.\n\nCom a API em execução e as credenciais administrativas configuradas, o painel inicial pode ser acessado em `http://localhost:5173/admin`.
+O Vite normalmente disponibiliza o site em `http://localhost:5173`. Com a API e as credenciais administrativas configuradas, o painel pode ser acessado em `http://localhost:5173/admin`.
 
-Gere o build:
+Build de produção:
 
 ```bash
 npm run build
@@ -102,15 +108,15 @@ Instale as dependências:
 pip install -r requirements-dev.txt
 ```
 
-Crie `backend/.env` a partir de `backend/.env.example`. Configure valores exclusivos para seu ambiente:
+Crie `backend/.env` com base em `backend/.env.example`. Configure:
 
-- `SECRET_KEY`: chave aleatória forte para assinatura JWT.
+- `SECRET_KEY`: chave aleatória forte e exclusiva para o ambiente.
 - `ADMIN_USERNAME`: usuário administrativo.
-- `ADMIN_PASSWORD_HASH`: hash Argon2 da senha administrativa, nunca a senha em texto puro.
-- `DATABASE_URL`: URL do banco. O padrão local usa SQLite.
-- `FRONTEND_URL`: origem permitida pelo CORS.
+- `ADMIN_PASSWORD_HASH`: hash Argon2 da senha, nunca a senha em texto puro.
+- `DATABASE_URL`: URL do banco; o padrão local utiliza SQLite.
+- `FRONTEND_URL`: origem autorizada pelo CORS.
 
-Para gerar uma chave e um hash localmente:
+Para gerar chave e hash localmente:
 
 ```bash
 python -c "import secrets; print(secrets.token_urlsafe(48))"
@@ -119,14 +125,14 @@ python -c "from pwdlib import PasswordHash; print(PasswordHash.recommended().has
 
 Copie os resultados para o arquivo `.env`. Não compartilhe nem faça commit desse arquivo.
 
-Inicie a API a partir da pasta `backend`:
+Inicie a API a partir de `backend/`:
 
 ```bash
 uvicorn main:app --reload
 ```
 
 - Health check: `http://localhost:8000/api/health`
-- Documentação interativa: `http://localhost:8000/docs`
+- Documentação OpenAPI: `http://localhost:8000/docs`
 
 ## Endpoints atuais
 
@@ -136,70 +142,70 @@ uvicorn main:app --reload
 | GET | `/api/servicos` | Público | Listar serviços |
 | POST | `/api/auth/login` | Público | Autenticação administrativa |
 | POST | `/api/orcamentos` | Público | Receber solicitação de orçamento |
-| GET | `/api/orcamentos` | Administrador | Listar e filtrar solicitações |
-| GET | `/api/orcamentos/{id}` | Administrador | Consultar solicitação |
-| PUT | `/api/orcamentos/{id}` | Administrador | Atualizar solicitação |
+| GET | `/api/orcamentos` | Administrador | Listar, pesquisar, filtrar e paginar solicitações |
+| GET | `/api/orcamentos/{id}` | Administrador | Consultar detalhes de uma solicitação |
+| PUT | `/api/orcamentos/{id}` | Administrador | Atualizar dados de uma solicitação |
 | DELETE | `/api/orcamentos/{id}` | Administrador | Excluir solicitação |
 
-As rotas de consulta, atualização e exclusão de orçamentos exigem token Bearer de administrador. A criação de orçamento é pública para permitir captação de novos contatos.
+As rotas administrativas exigem token Bearer válido. O cadastro público permanece aberto para permitir a captação de solicitações pelo site.
 
 ## Testes e qualidade
 
-Com o ambiente virtual ativo e a partir da pasta `backend`:
+Backend (com o ambiente virtual ativo, dentro de `backend/`):
 
 ```bash
 pytest -q tests
 ```
 
-Na raiz do repositório, valide o build:
+Frontend (na raiz):
 
 ```bash
 npm ci
 npm run build
 ```
 
-O workflow do GitHub Actions executa o build do frontend e os testes do backend em pushes para `main`/branches `feat/**` e em pull requests para `main`.
+O GitHub Actions executa build do frontend e testes do backend em pushes para `main` e branches `feat/**`, além de pull requests direcionados à `main`.
 
 ## Cuidados antes de produção
 
-- Configure secrets e variáveis de ambiente no provedor de hospedagem; não publique arquivos `.env`.
-- Use HTTPS e uma chave JWT forte e exclusiva.
+- Configure secrets e variáveis de ambiente no provedor; não publique arquivos `.env`.
+- Utilize HTTPS e chave JWT forte e exclusiva.
 - Configure `FRONTEND_URL` com a origem real do site.
-- Configure um banco gerenciado e persistente; SQLite local não é recomendado para múltiplas instâncias de produção.
-- Adicione limitação de requisições e proteção anti-spam ao endpoint público de orçamento.
-- Configure backups, logs, monitoramento e política de retenção dos dados pessoais.
-- Revise as imagens do site: imagens de banco de imagens devem ser identificadas como ilustrativas, não como obras executadas pela empresa.
-- Publique apenas métricas, depoimentos, contatos e informações comerciais verificadas e autorizadas.
-- Faça revisão de segurança e testes no ambiente de homologação antes de liberar o sistema.
+- Utilize banco persistente gerenciado para produção; SQLite local não é recomendado para múltiplas instâncias.
+- Implemente rate limiting e proteção anti-spam no endpoint público.
+- Configure backups, logs, monitoramento e política de retenção de dados pessoais.
+- Publique somente imagens, métricas, depoimentos, contatos e informações comerciais verificadas e autorizadas.
+- Faça revisão de segurança e testes em homologação antes de liberar o sistema.
 
 ## Roadmap
 
-### Captação e atendimento
+### Captação e administração
 - [x] Formulário público integrado à API.
 - [x] Persistência inicial de solicitações.
 - [x] Proteção das rotas administrativas de orçamento.
 - [x] Validação de cidade personalizada.
+- [x] Login administrativo integrado ao JWT.
+- [x] Listagem paginada e busca por nome.
+- [x] Visualização detalhada de solicitações.
+- [ ] Edição de status e histórico de atendimento.
+- [ ] Filtros por cidade, data e situação.
 - [ ] Notificações de novas solicitações.
-- [ ] Status e histórico de atendimento.
+- [ ] Exclusão com confirmação e trilha de auditoria.
 
-### Administração
-- [ ] Tela de login integrada ao endpoint JWT.
-- [ ] Dashboard com indicadores reais.
-- [ ] Gestão de clientes e orçamentos.
-- [ ] Permissões e auditoria de ações.
-
-### Obras e clientes
+### Clientes e obras
+- [ ] Cadastro e gestão de clientes.
+- [ ] Associação de clientes a solicitações.
 - [ ] Cadastro e gestão de obras.
 - [ ] Etapas, cronograma e atualização de progresso.
-- [ ] Upload seguro de fotos e documentos.
 - [ ] Área autenticada do cliente.
-- [ ] Contratos, pagamentos e pós-venda.
 
-### Entrega
+### Entrega e operação
 - [x] Pipeline inicial de CI.
 - [ ] Testes de integração e cobertura dos fluxos críticos.
+- [ ] Migrações de banco de dados.
 - [ ] Deploy de homologação e produção.
-- [ ] Documentação operacional e política de privacidade/LGPD.
+- [ ] Backups, monitoramento e documentação operacional.
+- [ ] Política de privacidade e adequação à LGPD.
 
 ## Desenvolvimento
 
