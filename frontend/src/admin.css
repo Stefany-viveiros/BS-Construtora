@@ -73,3 +73,11 @@ button{cursor:pointer}
 .admin-detail-description p{margin:0;color:#4b554e;font-size:13px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
 .admin-detail-back{display:inline-flex;align-items:center;gap:5px;margin-top:22px;padding:10px 13px;border:1px solid #d9d2c3;background:#fff;color:#23483b;font-size:11px;font-weight:800}
 @media(max-width:560px){.admin-detail-modal{padding:20px}.admin-detail-grid{grid-template-columns:1fr;gap:16px}.admin-detail-heading h2{font-size:25px}}
+
+
+/* Filtros administrativos */
+.admin-search{flex-wrap:wrap}
+.admin-search select,.admin-search input[aria-label="Filtrar por cidade"]{min-width:130px;max-width:180px;padding:8px;border:1px solid #e5e0d5;background:#fff;color:#39443d;font:11px inherit}
+.admin-search select:focus,.admin-search input:focus{outline:2px solid #9aa99a;outline-offset:2px}
+@media(max-width:900px){.admin-panel-heading{align-items:flex-start;flex-direction:column}.admin-search{width:100%}.admin-search input{flex:1;min-width:130px}}
+@media(max-width:560px){.admin-search{align-items:stretch}.admin-search input,.admin-search select{width:100%;max-width:none}.admin-search button{width:100%}}
