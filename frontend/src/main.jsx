@@ -30,8 +30,7 @@ import './styles.css';
 const API_URL =
   import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
-const WHATSAPP_NUMBER =
-  import.meta.env.VITE_WHATSAPP_NUMBER || '5511999999999';
+const WHATSAPP_NUMBER = (import.meta.env.VITE_WHATSAPP_NUMBER || '').replace(/\D/g, '');
 
 // ==========================================
 // OPÇÕES DO FORMULÁRIO
@@ -193,19 +192,9 @@ const projects = [
 
 const testimonials = [
   {
-    name: 'Cliente Residencial',
+    name: 'Espaço reservado para clientes reais',
     text:
-      'A equipe acompanhou o trabalho com muito cuidado e atenção aos detalhes. O resultado ficou exatamente como esperávamos.',
-  },
-  {
-    name: 'Cliente Comercial',
-    text:
-      'O serviço foi realizado com organização, responsabilidade e qualidade. Tivemos todo o suporte durante a obra.',
-  },
-  {
-    name: 'Cliente de Reforma',
-    text:
-      'Desde o início fomos bem atendidos. A equipe entendeu o que precisávamos e entregou um ótimo resultado.',
+      'Os depoimentos serão publicados aqui após a conclusão dos serviços e com autorização dos clientes.',
   },
 ];
 
@@ -555,23 +544,23 @@ function App() {
           <div className="hero-bottom">
             <div className="container hero-bottom-inner">
               <div>
-                <strong>+30</strong>
-                <span>anos de experiência</span>
+                <strong>Construção</strong>
+                <span>residencial e comercial</span>
               </div>
 
               <div>
-                <strong>+100</strong>
-                <span>projetos realizados</span>
+                <strong>Reformas</strong>
+                <span>adequação e renovação</span>
               </div>
 
               <div>
-                <strong>+50</strong>
-                <span>clientes atendidos</span>
+                <strong>Acabamentos</strong>
+                <span>atenção aos detalhes</span>
               </div>
 
               <div>
-                <strong>100%</strong>
-                <span>comprometimento</span>
+                <strong>Compromisso</strong>
+                <span>em cada etapa</span>
               </div>
             </div>
           </div>
@@ -813,7 +802,7 @@ function App() {
           <div className="container">
             <div className="comparison-heading">
               <span className="eyebrow">
-                TRANSFORMAÇÃO
+                IMAGENS ILUSTRATIVAS
               </span>
 
               <h2>
@@ -964,13 +953,13 @@ function App() {
           <div className="container">
             <div className="section-heading centered">
               <span className="eyebrow">
-                DEPOIMENTOS
+                RELACIONAMENTO
               </span>
 
               <h2>
-                O que nossos
+                Nosso compromisso
                 <br />
-                clientes <em>dizem.</em>
+                com cada <em>cliente.</em>
               </h2>
             </div>
 
@@ -1364,7 +1353,7 @@ function App() {
                   <Phone size={19} />
 
                   <span>
-                    [TELEFONE / WHATSAPP]
+                    Solicite contato pelo formulário de orçamento.
                   </span>
                 </div>
 
@@ -1372,7 +1361,7 @@ function App() {
                   <Mail size={19} />
 
                   <span>
-                    [E-MAIL]
+                    Retornaremos pelo canal informado na solicitação.
                   </span>
                 </div>
 
@@ -1380,20 +1369,22 @@ function App() {
                   <MapPin size={19} />
 
                   <span>
-                    [CIDADE / REGIÃO DE ATENDIMENTO]
+                    Consulte a disponibilidade para sua região.
                   </span>
                 </div>
               </div>
 
-              <a
-                className="contact-whatsapp"
-                href={`https://wa.me/${WHATSAPP_NUMBER}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <MessageCircle size={18} />
-                Falar com a BS
-              </a>
+              {WHATSAPP_NUMBER && (
+                <a
+                  className="contact-whatsapp"
+                  href={`https://wa.me/${WHATSAPP_NUMBER}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <MessageCircle size={18} />
+                  Falar com a BS
+                </a>
+              )}
             </aside>
 
           </div>
