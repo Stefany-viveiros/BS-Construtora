@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { createRoot } from 'react-dom/client';
 import { Building2, ClipboardList, LogOut, RefreshCw, Search, ShieldCheck } from 'lucide-react';
 import './admin.css';
 
@@ -138,4 +137,4 @@ function AdminApp() {
   );
 }
 
-createRoot(document.getElementById('root')).render(<AdminApp />);
+export default AdminApp;
