@@ -1,9 +1,31 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Building2, ClipboardList, LogOut, RefreshCw, Search, ShieldCheck } from 'lucide-react';
+import { Building2, ClipboardList, LogOut, RefreshCw, Search, ShieldCheck, X, Eye, ChevronLeft } from 'lucide-react';
 import './admin.css';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 const TOKEN_KEY = 'bs_admin_access_token';
+const PAGE_SIZE = 10;
+
+async function readResponse(response) {
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = typeof data?.detail === 'string'
+      ? data.detail
+      : Array.isArray(data?.detail)
+        ? data.detail.map((item) => item.msg).filter(Boolean).join(' ')
+        : 'Não foi possível concluir a operação.';
+    throw Object.assign(new Error(message), { status: response.status });
+  }
+  return data;
+}
+
+function formatDate(value) {
+  if (!value) return 'Não informado';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? 'Não informado'
+    : date.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+}
 
 function AdminApp() {
   const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN_KEY) || '');
@@ -14,14 +36,23 @@ function AdminApp() {
   const [budgets, setBudgets] = useState([]);
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [selectedBudget, setSelectedBudget] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState('');
 
   const logout = useCallback(() => {
     sessionStorage.removeItem(TOKEN_KEY);
     setToken('');
     setBudgets([]);
     setTotal(0);
+    setSelectedBudget(null);
     setPassword('');
+    setAppliedSearch('');
+    setSearch('');
+    setPage(1);
+    setError('');
   }, []);
 
   const loadBudgets = useCallback(async () => {
@@ -29,32 +60,29 @@ function AdminApp() {
     setLoading(true);
     setError('');
     try {
-      const params = new URLSearchParams({ page: String(page), limit: '10' });
-      if (search.trim()) params.set('busca', search.trim());
+      const params = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE) });
+      if (appliedSearch) params.set('busca', appliedSearch);
       const response = await fetch(`${API_URL}/api/orcamentos?${params}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (response.status === 401) {
+      const data = await readResponse(response);
+      setBudgets(Array.isArray(data.items) ? data.items : []);
+      setTotal(Number.isFinite(data.total) ? data.total : 0);
+    } catch (err) {
+      if (err.status === 401) {
         logout();
         setError('Sua sessão expirou. Entre novamente.');
-        return;
+      } else {
+        setError(err.message || 'Falha de comunicação com a API.');
       }
-      const data = await response.json();
-      if (!response.ok) throw new Error(data?.detail || 'Não foi possível carregar os orçamentos.');
-      setBudgets(data.items || []);
-      setTotal(data.total || 0);
-    } catch (err) {
-      setError(err.message || 'Falha de comunicação com a API.');
     } finally {
       setLoading(false);
     }
-  }, [token, page, search, logout]);
+  }, [token, page, appliedSearch, logout]);
 
   useEffect(() => {
     if (token) loadBudgets();
-    // A busca só consulta a API quando o formulário é enviado.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, page]);
+  }, [token, page, appliedSearch, loadBudgets]);
 
   async function handleLogin(event) {
     event.preventDefault();
@@ -67,11 +95,13 @@ function AdminApp() {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body,
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data?.detail || 'Usuário ou senha inválidos.');
+      const data = await readResponse(response);
+      if (!data.access_token) throw new Error('A API não retornou um token de acesso válido.');
       sessionStorage.setItem(TOKEN_KEY, data.access_token);
       setToken(data.access_token);
       setPassword('');
+      setPage(1);
+      setAppliedSearch('');
     } catch (err) {
       setError(err.message || 'Não foi possível entrar. Verifique a API.');
     } finally {
@@ -82,7 +112,29 @@ function AdminApp() {
   function handleSearch(event) {
     event.preventDefault();
     setPage(1);
-    loadBudgets();
+    setAppliedSearch(search.trim());
+  }
+
+  async function openBudgetDetails(id) {
+    setSelectedBudget(null);
+    setDetailError('');
+    setDetailLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/api/orcamentos/${id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await readResponse(response);
+      setSelectedBudget(data);
+    } catch (err) {
+      if (err.status === 401) {
+        logout();
+        setError('Sua sessão expirou. Entre novamente.');
+      } else {
+        setDetailError(err.message || 'Não foi possível carregar os detalhes.');
+      }
+    } finally {
+      setDetailLoading(false);
+    }
   }
 
   if (!token) {
@@ -115,24 +167,58 @@ function AdminApp() {
           <button className="admin-refresh" onClick={loadBudgets} disabled={loading}><RefreshCw size={16} /> Atualizar</button>
         </div>
         <div className="admin-stat-grid">
-          <article className="admin-stat-card"><span><ClipboardList size={19} /></span><small>ORÇAMENTOS RECEBIDOS</small><strong>{total}</strong></article>
+          <article className="admin-stat-card"><span><ClipboardList size={19} /></span><small>SOLICITAÇÕES ENCONTRADAS</small><strong>{total}</strong></article>
           <article className="admin-stat-card"><span><ShieldCheck size={19} /></span><small>ACESSO</small><strong>Protegido</strong></article>
           <article className="admin-stat-card"><span><Building2 size={19} /></span><small>EMPRESA</small><strong>BS Construtora</strong></article>
         </div>
         <section className="admin-panel">
-          <div className="admin-panel-heading"><div><h2>Solicitações de orçamento</h2><p>Dados enviados pelo formulário público.</p></div>
-            <form className="admin-search" onSubmit={handleSearch}><Search size={17} /><input aria-label="Buscar cliente" placeholder="Buscar por nome..." value={search} onChange={(e) => setSearch(e.target.value)} /><button>Buscar</button></form>
+          <div className="admin-panel-heading">
+            <div><h2>Solicitações de orçamento</h2><p>Dados enviados pelo formulário público.</p></div>
+            <form className="admin-search" onSubmit={handleSearch}><Search size={17} /><input aria-label="Buscar cliente" placeholder="Buscar por nome..." value={search} onChange={(e) => setSearch(e.target.value)} /><button type="submit">Buscar</button></form>
           </div>
           {error && <p className="admin-alert" role="alert">{error}</p>}
-          {loading ? <p className="admin-empty">Carregando solicitações...</p> : budgets.length === 0 ? <p className="admin-empty">Nenhuma solicitação encontrada.</p> : (
-            <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Cliente</th><th>Projeto</th><th>Cidade</th><th>Contato</th><th>Recebido em</th></tr></thead><tbody>
-              {budgets.map((item) => <tr key={item.id}><td><strong>{item.nome}</strong><small>{item.email || 'E-mail não informado'}</small></td><td>{item.tipo}</td><td>{item.cidade || '—'}</td><td>{item.telefone}</td><td>{item.created_at ? new Date(item.created_at).toLocaleDateString('pt-BR') : '—'}</td></tr>)}
+          {loading ? <p className="admin-empty" role="status">Carregando solicitações...</p> : budgets.length === 0 ? <p className="admin-empty">{appliedSearch ? 'Nenhuma solicitação corresponde à pesquisa.' : 'Nenhuma solicitação encontrada.'}</p> : (
+            <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Cliente</th><th>Projeto</th><th>Cidade</th><th>Contato</th><th>Recebido em</th><th>Ação</th></tr></thead><tbody>
+              {budgets.map((item) => <tr key={item.id}><td><strong>{item.nome}</strong><small>{item.email || 'E-mail não informado'}</small></td><td>{item.tipo}</td><td>{item.cidade || '—'}</td><td>{item.telefone}</td><td>{formatDate(item.created_at)}</td><td><button className="admin-detail-button" onClick={() => openBudgetDetails(item.id)} aria-label={`Ver solicitação de ${item.nome}`}><Eye size={15} /> Detalhes</button></td></tr>)}
             </tbody></table></div>
           )}
-          <div className="admin-pagination"><span>{total} solicitação(ões)</span><div><button disabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Anterior</button><span>Página {page}</span><button disabled={page * 10 >= total || loading} onClick={() => setPage((value) => value + 1)}>Próxima</button></div></div>
+          <div className="admin-pagination"><span>{total} solicitação(ões)</span><div><button disabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>Anterior</button><span>Página {page}</span><button disabled={page * PAGE_SIZE >= total || loading} onClick={() => setPage((value) => value + 1)}>Próxima</button></div></div>
         </section>
         <p className="admin-security-note">A sessão fica armazenada apenas nesta aba do navegador e termina ao sair ou fechar a sessão.</p>
       </section>
+
+      {(detailLoading || selectedBudget || detailError) && (
+        <div className="admin-modal-backdrop" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) {
+            setSelectedBudget(null);
+            setDetailError('');
+          }
+        }}>
+          <section className="admin-detail-modal" role="dialog" aria-modal="true" aria-labelledby="admin-detail-title">
+            <div className="admin-detail-heading">
+              <div><span className="admin-eyebrow">SOLICITAÇÃO RECEBIDA</span><h2 id="admin-detail-title">Detalhes do orçamento</h2></div>
+              <button className="admin-modal-close" onClick={() => { setSelectedBudget(null); setDetailError(''); }} aria-label="Fechar detalhes"><X size={20} /></button>
+            </div>
+            {detailLoading && <p className="admin-empty" role="status">Carregando detalhes...</p>}
+            {detailError && <p className="admin-alert" role="alert">{detailError}</p>}
+            {selectedBudget && (
+              <div className="admin-detail-content">
+                <div className="admin-detail-grid">
+                  <div><small>CLIENTE</small><strong>{selectedBudget.nome}</strong></div>
+                  <div><small>TIPO DE PROJETO</small><strong>{selectedBudget.tipo}</strong></div>
+                  <div><small>TELEFONE</small><strong>{selectedBudget.telefone}</strong></div>
+                  <div><small>E-MAIL</small><strong>{selectedBudget.email || 'Não informado'}</strong></div>
+                  <div><small>CIDADE DA OBRA</small><strong>{selectedBudget.cidade || 'Não informada'}</strong></div>
+                  <div><small>RECEBIDO EM</small><strong>{formatDate(selectedBudget.created_at)}</strong></div>
+                  <div><small>ÚLTIMA ATUALIZAÇÃO</small><strong>{formatDate(selectedBudget.updated_at)}</strong></div>
+                </div>
+                <div className="admin-detail-description"><small>DESCRIÇÃO DA SOLICITAÇÃO</small><p>{selectedBudget.descricao || 'Nenhuma descrição informada.'}</p></div>
+                <button className="admin-detail-back" onClick={() => setSelectedBudget(null)}><ChevronLeft size={16} /> Voltar à listagem</button>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
     </main>
   );
 }
