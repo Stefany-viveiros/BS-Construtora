@@ -124,3 +124,9 @@ button{cursor:pointer}
 .admin-edit-description{grid-column:1/-1}
 .admin-edit-form .admin-status-save{grid-column:1/-1}
 @media(max-width:560px){.admin-edit-form{grid-template-columns:1fr}.admin-edit-description,.admin-edit-form .admin-status-save{grid-column:auto}}
+
+
+.admin-detail-actions{align-items:center;gap:9px}
+.admin-detail-delete{padding:9px 13px;border:1px solid #e2c8c4;background:#fff;color:#9b3e35;font-size:11px;font-weight:800}
+.admin-detail-delete:hover:not(:disabled){background:#fbf1ef}
+.admin-detail-delete:disabled,.admin-detail-edit:disabled{opacity:.45;cursor:not-allowed}
