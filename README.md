@@ -188,7 +188,8 @@ O GitHub Actions executa build do frontend e testes do backend em pushes para `m
 - [x] Listagem paginada e busca por nome.
 - [x] Visualização detalhada de solicitações.
 - [ ] Edição de status e histórico de atendimento.
-- [ ] Filtros por cidade, data e situação.
+- [x] Filtros administrativos por cidade e tipo de projeto.
+- [ ] Filtros por data e situação.
 - [ ] Notificações de novas solicitações.
 - [ ] Exclusão com confirmação e trilha de auditoria.
 
@@ -201,7 +202,8 @@ O GitHub Actions executa build do frontend e testes do backend em pushes para `m
 
 ### Entrega e operação
 - [x] Pipeline inicial de CI.
-- [ ] Testes de integração e cobertura dos fluxos críticos.
+- [x] Testes automatizados para autenticação, listagem, filtros, detalhes e operações CRUD de orçamento.
+- [ ] Testes de integração ponta a ponta e cobertura dos fluxos críticos.
 - [ ] Migrações de banco de dados.
 - [ ] Deploy de homologação e produção.
 - [ ] Backups, monitoramento e documentação operacional.
