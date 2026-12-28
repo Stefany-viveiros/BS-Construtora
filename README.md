@@ -187,9 +187,10 @@ O GitHub Actions executa build do frontend e testes do backend em pushes para `m
 - [x] Login administrativo integrado ao JWT.
 - [x] Listagem paginada e busca por nome.
 - [x] Visualização detalhada de solicitações.
-- [ ] Edição de status e histórico de atendimento.
+- [x] Edição de status e histórico de atendimento, com registro do responsável e observação.
 - [x] Filtros administrativos por cidade e tipo de projeto.
-- [ ] Filtros por data e situação.
+- [x] Filtro por situação/status.
+- [ ] Filtros por data.
 - [ ] Notificações de novas solicitações.
 - [ ] Exclusão com confirmação e trilha de auditoria.
 
