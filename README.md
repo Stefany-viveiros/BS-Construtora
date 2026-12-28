@@ -31,7 +31,7 @@ O projeto está organizado em duas aplicações integradas:
 - Autenticação administrativa com token JWT.
 - Listagem paginada de solicitações.
 - Busca por nome e filtros por tipo de projeto, cidade e status.
-- Consulta detalhada de cada solicitação.
+- Consulta detalhada e edição dos dados de cada solicitação.
 - Atualização do status do atendimento.
 - Histórico de alterações com data, responsável e observação.
 
@@ -247,7 +247,7 @@ O workflow é acionado em pushes para `main` e branches `feat/**`, além de pull
 
 ### Em desenvolvimento
 - [x] Filtros por intervalo de datas na listagem administrativa.
-- [ ] Edição completa dos dados da solicitação pelo painel.
+- [x] Edição dos dados da solicitação pelo painel administrativo.
 - [ ] Confirmação e trilha de auditoria para exclusões.
 - [ ] Notificações de novas solicitações.
 - [ ] Testes de integração ponta a ponta.
