@@ -31,6 +31,7 @@ def client():
         finally:
             db.close()
 
+    app.state.testing = True
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides.pop(get_current_admin, None)
 
@@ -38,6 +39,7 @@ def client():
         yield test_client
 
     app.dependency_overrides.clear()
+    app.state.testing = False
     Base.metadata.drop_all(bind=engine)
     engine.dispose()
 
@@ -365,3 +367,16 @@ def test_editing_budget_preserves_status_and_status_history(client):
     assert edit_response.json()["nome"] == "Maria Atualizada"
     assert edit_response.json()["status"] == "Em análise"
     assert len(history.json()) == 2
+
+
+def test_public_budget_submission_is_rate_limited(client):
+    app.state.testing = False
+    responses = [
+        client.post("/api/orcamentos", json=valid_budget(telefone=f"1199999{index:04d}"))
+        for index in range(6)
+    ]
+    app.state.testing = True
+
+    assert all(response.status_code == 201 for response in responses[:5])
+    assert responses[5].status_code == 429
+    assert int(responses[5].headers["Retry-After"]) > 0
