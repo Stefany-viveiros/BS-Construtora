@@ -102,7 +102,7 @@ const budgetTypes = [
 const services = [
   {
     icon: Home,
-    title: 'Construção Residencial',
+    title: 'Referência residencial',
     description:
       'Construção de casas e espaços residenciais, desde pequenas obras até projetos de maior porte.',
   },
@@ -146,40 +146,40 @@ const projects = [
   {
     title: 'Construção Residencial',
     category: 'Residencial',
-    location: 'São Paulo, SP',
+    location: 'Imagem ilustrativa',
     image:
       'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=85',
   },
   {
-    title: 'Reforma Residencial',
+    title: 'Referência de reforma',
     category: 'Reforma',
     location: 'São Paulo, SP',
     image:
       'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1400&q=85',
   },
   {
-    title: 'Obra Comercial',
+    title: 'Referência comercial',
     category: 'Comercial',
     location: 'São Paulo, SP',
     image:
       'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1400&q=85',
   },
   {
-    title: 'Acabamento e Revestimento',
+    title: 'Referência de acabamento',
     category: 'Acabamento',
     location: 'São Paulo, SP',
     image:
       'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1400&q=85',
   },
   {
-    title: 'Construção de Alto Padrão',
+    title: 'Referência de arquitetura',
     category: 'Residencial',
     location: 'São Paulo, SP',
     image:
       'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1400&q=85',
   },
   {
-    title: 'Reforma Comercial',
+    title: 'Referência de espaço corporativo',
     category: 'Comercial',
     location: 'São Paulo, SP',
     image:
@@ -728,7 +728,7 @@ function App() {
             <div className="projects-top">
               <div className="section-heading">
                 <span className="eyebrow">
-                  PORTFÓLIO
+                  REFERÊNCIAS VISUAIS
                 </span>
 
                 <h2>
@@ -759,6 +759,10 @@ function App() {
                   </button>
                 ))}
               </div>
+              <p className="projects-disclaimer">
+                As imagens desta seção são referências visuais ilustrativas e não representam,
+                necessariamente, obras executadas pela BS Construtora.
+              </p>
             </div>
 
             <div className="projects-grid">
