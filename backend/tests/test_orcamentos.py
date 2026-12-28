@@ -98,3 +98,46 @@ def test_admin_can_list_budgets_after_authentication(client):
     assert response.status_code == 200
     assert response.json()["total"] == 1
     assert response.json()["items"][0]["nome"] == "Maria da Silva"
+
+
+def test_admin_login_returns_bearer_token(client, monkeypatch):
+    import routes.auth as auth_routes
+
+    monkeypatch.setattr(
+        auth_routes,
+        "authenticate_admin",
+        lambda username, password: username == "admin" and password == "secret",
+    )
+    monkeypatch.setattr(
+        auth_routes,
+        "create_access_token",
+        lambda username: "test-access-token",
+    )
+
+    response = client.post(
+        "/api/auth/login",
+        data={"username": "admin", "password": "secret"},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "access_token": "test-access-token",
+        "token_type": "bearer",
+    }
+
+
+def test_admin_login_rejects_invalid_credentials(client, monkeypatch):
+    import routes.auth as auth_routes
+
+    monkeypatch.setattr(
+        auth_routes,
+        "authenticate_admin",
+        lambda username, password: False,
+    )
+
+    response = client.post(
+        "/api/auth/login",
+        data={"username": "admin", "password": "wrong"},
+    )
+
+    assert response.status_code == 401
