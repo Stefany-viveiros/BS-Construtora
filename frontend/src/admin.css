@@ -103,3 +103,10 @@ button{cursor:pointer}
 .admin-history li span{margin-top:4px;color:#85877f;font-size:10px}
 .admin-history li p{margin:6px 0 0;color:#4b554e;font-size:12px;line-height:1.6}
 @media(max-width:560px){.admin-status-editor{grid-template-columns:1fr}.admin-status-save{width:100%}}
+
+
+.admin-date-filter{display:flex;flex-direction:column;gap:5px;color:#77796f;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.admin-date-filter input{min-height:38px;padding:7px 9px;border:1px solid #d9d6cd;background:#fff;color:#35423b;font:12px Manrope,Arial,sans-serif;letter-spacing:normal;text-transform:none}
+.admin-search select,.admin-search input{min-width:0}
+@media(max-width:900px){.admin-date-filter{min-width:calc(50% - 8px)}}
+@media(max-width:560px){.admin-date-filter{width:100%}.admin-date-filter input{width:100%}}
