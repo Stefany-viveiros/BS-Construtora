@@ -37,6 +37,10 @@ function AdminApp() {
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
+  const [filterType, setFilterType] = useState('');
+  const [filterCity, setFilterCity] = useState('');
+  const [appliedType, setAppliedType] = useState('');
+  const [appliedCity, setAppliedCity] = useState('');
   const [page, setPage] = useState(1);
   const [selectedBudget, setSelectedBudget] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -51,6 +55,10 @@ function AdminApp() {
     setPassword('');
     setAppliedSearch('');
     setSearch('');
+    setFilterType('');
+    setFilterCity('');
+    setAppliedType('');
+    setAppliedCity('');
     setPage(1);
     setError('');
   }, []);
@@ -62,6 +70,8 @@ function AdminApp() {
     try {
       const params = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE) });
       if (appliedSearch) params.set('busca', appliedSearch);
+      if (appliedType) params.set('tipo', appliedType);
+      if (appliedCity) params.set('cidade', appliedCity);
       const response = await fetch(`${API_URL}/api/orcamentos?${params}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -78,11 +88,11 @@ function AdminApp() {
     } finally {
       setLoading(false);
     }
-  }, [token, page, appliedSearch, logout]);
+  }, [token, page, appliedSearch, appliedType, appliedCity, logout]);
 
   useEffect(() => {
     if (token) loadBudgets();
-  }, [token, page, appliedSearch, loadBudgets]);
+  }, [token, page, appliedSearch, appliedType, appliedCity, loadBudgets]);
 
   async function handleLogin(event) {
     event.preventDefault();
@@ -113,6 +123,8 @@ function AdminApp() {
     event.preventDefault();
     setPage(1);
     setAppliedSearch(search.trim());
+    setAppliedType(filterType);
+    setAppliedCity(filterCity.trim());
   }
 
   async function openBudgetDetails(id) {
@@ -174,10 +186,10 @@ function AdminApp() {
         <section className="admin-panel">
           <div className="admin-panel-heading">
             <div><h2>Solicitações de orçamento</h2><p>Dados enviados pelo formulário público.</p></div>
-            <form className="admin-search" onSubmit={handleSearch}><Search size={17} /><input aria-label="Buscar cliente" placeholder="Buscar por nome..." value={search} onChange={(e) => setSearch(e.target.value)} /><button type="submit">Buscar</button></form>
+            <form className="admin-search" onSubmit={handleSearch}><Search size={17} /><input aria-label="Buscar cliente" placeholder="Buscar por nome..." value={search} onChange={(e) => setSearch(e.target.value)} /><select aria-label="Filtrar por tipo de projeto" value={filterType} onChange={(e) => setFilterType(e.target.value)}><option value="">Todos os projetos</option><option value="Residencial">Residencial</option><option value="Comercial">Comercial</option><option value="Clínicas e Saúde">Clínicas e Saúde</option><option value="Reformas">Reformas</option><option value="Gerenciamento de Obras">Gerenciamento de Obras</option><option value="Projetos e Consultoria">Projetos e Consultoria</option></select><input aria-label="Filtrar por cidade" placeholder="Cidade..." value={filterCity} onChange={(e) => setFilterCity(e.target.value)} /><button type="submit">Filtrar</button></form>
           </div>
           {error && <p className="admin-alert" role="alert">{error}</p>}
-          {loading ? <p className="admin-empty" role="status">Carregando solicitações...</p> : budgets.length === 0 ? <p className="admin-empty">{appliedSearch ? 'Nenhuma solicitação corresponde à pesquisa.' : 'Nenhuma solicitação encontrada.'}</p> : (
+          {loading ? <p className="admin-empty" role="status">Carregando solicitações...</p> : budgets.length === 0 ? <p className="admin-empty">{appliedSearch || appliedType || appliedCity ? 'Nenhuma solicitação corresponde aos filtros.' : 'Nenhuma solicitação encontrada.'}</p> : (
             <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Cliente</th><th>Projeto</th><th>Cidade</th><th>Contato</th><th>Recebido em</th><th>Ação</th></tr></thead><tbody>
               {budgets.map((item) => <tr key={item.id}><td><strong>{item.nome}</strong><small>{item.email || 'E-mail não informado'}</small></td><td>{item.tipo}</td><td>{item.cidade || '—'}</td><td>{item.telefone}</td><td>{formatDate(item.created_at)}</td><td><button className="admin-detail-button" onClick={() => openBudgetDetails(item.id)} aria-label={`Ver solicitação de ${item.nome}`}><Eye size={15} /> Detalhes</button></td></tr>)}
             </tbody></table></div>
