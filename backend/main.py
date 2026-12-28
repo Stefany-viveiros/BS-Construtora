@@ -84,14 +84,21 @@ class SensitiveEndpointRateLimitMiddleware(BaseHTTPMiddleware):
                 # Bound memory use under traffic from many distinct addresses.
                 if len(self._requests) >= self.MAX_TRACKED_KEYS:
                     for tracked_key, tracked_attempts in list(self._requests.items()):
-                        while tracked_attempts and tracked_attempts[0] <= now - max(
-                            configured_window
-                            for path, (_, configured_window) in self.WINDOWS.items()
-                            if path == tracked_key[0]
-                        ):
+                        tracked_window = self.WINDOWS.get(tracked_key[0], (0, timedelta(0)))[1]
+                        while tracked_attempts and tracked_attempts[0] <= now - tracked_window:
                             tracked_attempts.popleft()
                         if not tracked_attempts:
                             self._requests.pop(tracked_key, None)
+                    # Keep the in-memory map bounded even during a distributed
+                    # source-address flood; evict the oldest bucket if necessary.
+                    if len(self._requests) >= self.MAX_TRACKED_KEYS:
+                        oldest_key = min(
+                            self._requests,
+                            key=lambda tracked_key: self._requests[tracked_key][0]
+                            if self._requests[tracked_key]
+                            else datetime.min.replace(tzinfo=timezone.utc),
+                        )
+                        self._requests.pop(oldest_key, None)
                 attempts = self._requests[key]
 
             while attempts and attempts[0] <= cutoff:
