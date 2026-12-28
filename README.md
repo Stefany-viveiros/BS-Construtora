@@ -1,37 +1,90 @@
 # BS Construtora
 
-Aplicação web institucional da BS Construtora, com formulário público de solicitação de orçamento, API FastAPI e painel administrativo protegido.
+Aplicação web institucional para apresentação de serviços e recebimento de solicitações de orçamento, acompanhada de uma API REST e de um painel administrativo para gestão inicial dos atendimentos.
 
-> **Status:** site institucional, captação de solicitações, autenticação JWT e painel administrativo inicial estão implementados na branch de desenvolvimento. O painel oferece listagem paginada, busca por nome e visualização detalhada. Gestão de status/histórico, clientes, obras e deploy ainda estão pendentes. Não utilizar em produção antes das configurações e validações descritas neste documento.
+[![CI](https://github.com/Stefany-viveiros/BS-Construtora/actions/workflows/ci.yml/badge.svg)](https://github.com/Stefany-viveiros/BS-Construtora/actions/workflows/ci.yml)
+![React](https://img.shields.io/badge/React-Frontend-149eca)
+![Python](https://img.shields.io/badge/Python-Backend-3776ab)
+![FastAPI](https://img.shields.io/badge/FastAPI-API-009688)
+![License](https://img.shields.io/badge/License-A definir-lightgrey)
 
-## Visão geral
+> **Status do projeto:** em desenvolvimento. O fluxo de solicitação de orçamento, a API, a autenticação administrativa e os recursos iniciais de acompanhamento estão implementados na branch de desenvolvimento. Deploy e preparação completa para produção ainda não fazem parte da entrega concluída.
 
-- **Frontend:** React, Vite e Lucide React.
-- **Backend:** Python, FastAPI, Pydantic e SQLAlchemy.
-- **Banco local padrão:** SQLite.
-- **Autenticação administrativa:** JWT com hash de senha Argon2 via `pwdlib`.
-- **Painel administrativo:** `/admin`, com listagem paginada, busca e detalhes de solicitações. O token é mantido em `sessionStorage` durante a sessão da aba.
-- **Imagens do site:** referências visuais ilustrativas; não devem ser interpretadas como comprovação de obras executadas pela empresa.
+## Sobre o projeto
 
-## Estrutura
+O BS Construtora reúne a presença institucional da empresa e um fluxo digital para centralizar solicitações de orçamento. O visitante pode conhecer os serviços e enviar os dados iniciais do projeto. A equipe administrativa pode acessar as solicitações em uma área restrita, consultar detalhes, atualizar o andamento e acompanhar o histórico de status.
+
+O projeto está organizado em duas aplicações integradas:
+
+- **Frontend:** interface web desenvolvida com React e Vite.
+- **Backend:** API REST desenvolvida com FastAPI, responsável pela validação, persistência e autenticação.
+
+## Funcionalidades
+
+### Site institucional
+- Apresentação de serviços e informações institucionais.
+- Formulário para envio de solicitações de orçamento.
+- Integração com a API para registrar os dados enviados.
+- Atalho de contato por WhatsApp configurável por variável de ambiente.
+
+### Painel administrativo
+- Autenticação administrativa com token JWT.
+- Listagem paginada de solicitações.
+- Busca por nome e filtros por tipo de projeto, cidade e status.
+- Consulta detalhada de cada solicitação.
+- Atualização do status do atendimento.
+- Histórico de alterações com data, responsável e observação.
+
+### Fluxo de atendimento
+
+Os status disponíveis para uma solicitação são:
+
+| Status | Descrição |
+|---|---|
+| Recebido | Solicitação registrada pelo site. |
+| Em análise | Informações em avaliação pela equipe. |
+| Em negociação | Atendimento em fase de alinhamento com o cliente. |
+| Aprovado | Proposta aprovada. |
+| Concluído | Atendimento finalizado. |
+| Cancelado | Solicitação encerrada sem continuidade. |
+
+Cada mudança de status gera um registro no histórico. A criação de uma solicitação também registra o recebimento inicial pelo sistema.
+
+## Tecnologias
+
+| Camada | Tecnologias |
+|---|---|
+| Interface | React, Vite, JavaScript e CSS |
+| Ícones | Lucide React |
+| API | Python e FastAPI |
+| Validação de dados | Pydantic |
+| Persistência | SQLAlchemy e SQLite (ambiente local padrão) |
+| Autenticação | JWT e hash de senha Argon2 |
+| Qualidade | Pytest e GitHub Actions |
+
+## Arquitetura e estrutura
+
+O frontend consome a API por HTTP. A API valida os dados recebidos, aplica as regras de acesso e persiste as informações no banco de dados.
 
 ```text
 BS-Construtora/
-├── .github/workflows/ci.yml
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── backend/
 │   ├── routes/
 │   │   ├── auth.py
 │   │   └── orcamentos.py
 │   ├── tests/
 │   ├── database.py
+│   ├── database_migrations.py
 │   ├── main.py
 │   ├── models.py
 │   ├── schemas.py
 │   ├── security.py
-│   ├── requirements.txt
-│   └── requirements-dev.txt
+│   └── requirements*.txt
 ├── frontend/
-│   ├── public/images/
+│   ├── public/
 │   ├── src/
 │   │   ├── AdminApp.jsx
 │   │   ├── admin.css
@@ -43,63 +96,51 @@ BS-Construtora/
 └── README.md
 ```
 
-## Pré-requisitos
+## Executar localmente
+
+### Requisitos
 
 - Git
-- Node.js 22 ou versão compatível com o Vite instalado
+- Node.js 22
 - npm
 - Python 3.12 ou superior
 
-## Configurar o frontend
-
-Na raiz do repositório:
+### 1. Obter o código e instalar dependências do frontend
 
 ```bash
+git clone https://github.com/Stefany-viveiros/BS-Construtora.git
+cd BS-Construtora
 npm ci
 ```
 
-Crie `frontend/.env` com base em `frontend/.env.example`:
+Crie o arquivo `frontend/.env` usando `frontend/.env.example` como referência:
 
 ```env
 VITE_API_URL=http://localhost:8000
 VITE_WHATSAPP_NUMBER=
 ```
 
-O número do WhatsApp deve ser o contato real da empresa, com DDI e DDD, somente dígitos. Se permanecer vazio, o atalho não será exibido. Não utilize números fictícios.
+`VITE_WHATSAPP_NUMBER` é opcional. Quando configurado, informe o número real com DDI e DDD, somente dígitos.
 
-Inicie o frontend:
+### 2. Configurar o backend
 
-```bash
-npm run dev
-```
-
-O Vite normalmente disponibiliza o site em `http://localhost:5173`. Com a API e as credenciais administrativas configuradas, o painel pode ser acessado em `http://localhost:5173/admin`.
-
-Build de produção:
-
-```bash
-npm run build
-```
-
-## Configurar o backend
-
-Abra outro terminal:
+Em outro terminal, na raiz do repositório:
 
 ```bash
 cd backend
 python -m venv .venv
 ```
 
-Ative o ambiente virtual:
+Ative o ambiente virtual.
 
 **Windows PowerShell**
 ```powershell
-.venv\Scripts\Activate.ps1
+.venv\\Scripts\\Activate.ps1
 ```
 
-**Git Bash**
+**Linux, macOS ou Git Bash**
 ```bash
-source .venv/Scripts/activate
+source .venv/bin/activate
 ```
 
 Instale as dependências:
@@ -108,108 +149,125 @@ Instale as dependências:
 pip install -r requirements-dev.txt
 ```
 
-Crie `backend/.env` com base em `backend/.env.example`. Configure:
+Crie `backend/.env` com base em `backend/.env.example`:
 
-- `SECRET_KEY`: chave aleatória forte e exclusiva para o ambiente.
-- `ADMIN_USERNAME`: usuário administrativo.
-- `ADMIN_PASSWORD_HASH`: hash Argon2 da senha, nunca a senha em texto puro.
-- `DATABASE_URL`: URL do banco; o padrão local utiliza SQLite.
-- `FRONTEND_URL`: origem autorizada pelo CORS.
+```env
+PORT=8000
+FRONTEND_URL=http://localhost:5173
+DATABASE_URL=sqlite:///./data/construtora.db
+SECRET_KEY=SUBSTITUA_POR_UMA_CHAVE_ALEATORIA_FORTE
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD_HASH=SUBSTITUA_PELO_HASH_ARGON2_DA_SENHA
+```
 
-Para gerar chave e hash localmente:
+Gere uma chave secreta e um hash Argon2 para uso local:
 
 ```bash
 python -c "import secrets; print(secrets.token_urlsafe(48))"
-python -c "from pwdlib import PasswordHash; print(PasswordHash.recommended().hash('TROQUE_PELA_SUA_SENHA'))"
+python -c "from pwdlib import PasswordHash; print(PasswordHash.recommended().hash('SUA_SENHA'))"
 ```
 
-Copie os resultados para o arquivo `.env`. Não compartilhe nem faça commit desse arquivo.
+Substitua os valores de exemplo no arquivo `.env`. Não utilize a senha em texto puro em `ADMIN_PASSWORD_HASH`.
 
-Inicie a API a partir de `backend/`:
+Inicie a API a partir da pasta `backend/`:
 
 ```bash
 uvicorn main:app --reload
 ```
 
-- Health check: `http://localhost:8000/api/health`
-- Documentação OpenAPI: `http://localhost:8000/docs`
+### 3. Iniciar o frontend
 
-## Endpoints atuais
+Na raiz do repositório:
 
-| Método | Endpoint | Acesso | Finalidade |
+```bash
+npm run dev
+```
+
+Endereços locais padrão:
+
+- Site: http://localhost:5173
+- Painel administrativo: http://localhost:5173/admin
+- API: http://localhost:8000
+- Documentação interativa da API: http://localhost:8000/docs
+- Verificação de saúde: http://localhost:8000/api/health
+
+O frontend e o backend devem estar em execução simultaneamente.
+
+## API
+
+A documentação OpenAPI também fica disponível em `/docs` quando a API está ativa.
+
+| Método | Endpoint | Acesso | Descrição |
 |---|---|---|---|
-| GET | `/api/health` | Público | Verificar disponibilidade da API |
-| GET | `/api/servicos` | Público | Listar serviços |
-| POST | `/api/auth/login` | Público | Autenticação administrativa |
-| POST | `/api/orcamentos` | Público | Receber solicitação de orçamento |
-| GET | `/api/orcamentos` | Administrador | Listar, pesquisar, filtrar e paginar solicitações |
-| GET | `/api/orcamentos/{id}` | Administrador | Consultar detalhes de uma solicitação |
-| PUT | `/api/orcamentos/{id}` | Administrador | Atualizar dados de uma solicitação |
-| DELETE | `/api/orcamentos/{id}` | Administrador | Excluir solicitação |
+| GET | `/api/health` | Público | Verifica a disponibilidade da API. |
+| GET | `/api/servicos` | Público | Retorna a lista de serviços. |
+| POST | `/api/auth/login` | Público | Autentica o administrador e retorna um token. |
+| POST | `/api/orcamentos` | Público | Registra uma solicitação de orçamento. |
+| GET | `/api/orcamentos` | Administrador | Lista solicitações com paginação e filtros. |
+| GET | `/api/orcamentos/{id}` | Administrador | Consulta os dados de uma solicitação. |
+| PUT | `/api/orcamentos/{id}` | Administrador | Atualiza os dados de uma solicitação. |
+| PATCH | `/api/orcamentos/{id}/status` | Administrador | Atualiza o status e registra a alteração. |
+| GET | `/api/orcamentos/{id}/historico` | Administrador | Consulta o histórico de atendimento. |
+| DELETE | `/api/orcamentos/{id}` | Administrador | Exclui uma solicitação. |
 
-As rotas administrativas exigem token Bearer válido. O cadastro público permanece aberto para permitir a captação de solicitações pelo site.
+A listagem administrativa aceita os parâmetros `page`, `limit`, `busca`, `tipo`, `cidade` e `status`. As rotas administrativas exigem o cabeçalho `Authorization: Bearer <token>`.
 
-## Testes e qualidade
+## Testes e integração contínua
 
-Backend (com o ambiente virtual ativo, dentro de `backend/`):
+Execute os testes do backend com o ambiente virtual ativo, dentro da pasta `backend/`:
 
 ```bash
 pytest -q tests
 ```
 
-Frontend (na raiz):
+Execute a compilação do frontend na raiz:
 
 ```bash
-npm ci
 npm run build
 ```
 
-O GitHub Actions executa build do frontend e testes do backend em pushes para `main` e branches `feat/**`, além de pull requests direcionados à `main`.
+O GitHub Actions executa automaticamente:
 
-## Cuidados antes de produção
+- Instalação das dependências e build do frontend.
+- Instalação das dependências de desenvolvimento e testes do backend.
 
-- Configure secrets e variáveis de ambiente no provedor; não publique arquivos `.env`.
-- Utilize HTTPS e chave JWT forte e exclusiva.
-- Configure `FRONTEND_URL` com a origem real do site.
-- Utilize banco persistente gerenciado para produção; SQLite local não é recomendado para múltiplas instâncias.
-- Implemente rate limiting e proteção anti-spam no endpoint público.
-- Configure backups, logs, monitoramento e política de retenção de dados pessoais.
-- Publique somente imagens, métricas, depoimentos, contatos e informações comerciais verificadas e autorizadas.
-- Faça revisão de segurança e testes em homologação antes de liberar o sistema.
+O workflow é acionado em pushes para `main` e branches `feat/**`, além de pull requests direcionados à `main`.
+
+## Segurança e configuração
+
+- Segredos devem existir somente em variáveis de ambiente ou no gerenciador de secrets do ambiente de execução.
+- Não versione arquivos `.env`, senhas, tokens ou chaves privadas.
+- Configure `FRONTEND_URL` para a origem autorizada do frontend.
+- Utilize HTTPS e uma chave JWT forte e exclusiva fora do ambiente local.
+- O SQLite é a configuração padrão para desenvolvimento. Antes de operar em produção, avalie um banco gerenciado e persistente.
+- Antes de disponibilizar publicamente, implemente e valide controles adicionais como rate limiting, proteção contra spam, backups, monitoramento e política de retenção de dados.
+- Utilize somente imagens, depoimentos, métricas e informações comerciais reais e autorizadas. Imagens ilustrativas não devem ser apresentadas como registros de obras executadas.
 
 ## Roadmap
 
-### Captação e administração
-- [x] Formulário público integrado à API.
-- [x] Persistência inicial de solicitações.
-- [x] Proteção das rotas administrativas de orçamento.
-- [x] Validação de cidade personalizada.
-- [x] Login administrativo integrado ao JWT.
-- [x] Listagem paginada e busca por nome.
-- [x] Visualização detalhada de solicitações.
-- [x] Edição de status e histórico de atendimento, com registro do responsável e observação.
-- [x] Filtros administrativos por cidade e tipo de projeto.
-- [x] Filtro por situação/status.
-- [ ] Filtros por data.
+### Em desenvolvimento
+- [ ] Filtros por intervalo de datas.
+- [ ] Edição completa dos dados da solicitação pelo painel.
+- [ ] Confirmação e trilha de auditoria para exclusões.
 - [ ] Notificações de novas solicitações.
-- [ ] Exclusão com confirmação e trilha de auditoria.
+- [ ] Testes de integração ponta a ponta.
 
-### Clientes e obras
+### Evolução do produto
 - [ ] Cadastro e gestão de clientes.
-- [ ] Associação de clientes a solicitações.
-- [ ] Cadastro e gestão de obras.
-- [ ] Etapas, cronograma e atualização de progresso.
+- [ ] Associação entre clientes, solicitações e obras.
+- [ ] Cadastro e acompanhamento de obras.
+- [ ] Etapas, cronogramas e progresso das obras.
 - [ ] Área autenticada do cliente.
 
-### Entrega e operação
-- [x] Pipeline inicial de CI.
-- [x] Testes automatizados para autenticação, listagem, filtros, detalhes e operações CRUD de orçamento.
-- [ ] Testes de integração ponta a ponta e cobertura dos fluxos críticos.
-- [ ] Migrações de banco de dados.
+### Operação e publicação
+- [ ] Estratégia formal e versionada de migrações de banco.
 - [ ] Deploy de homologação e produção.
 - [ ] Backups, monitoramento e documentação operacional.
 - [ ] Política de privacidade e adequação à LGPD.
 
-## Desenvolvimento
+## Autoria
 
-Projeto desenvolvido por **Stefany Viveiros**.
+Desenvolvido por **Stefany Viveiros Barboza**.
+
+- GitHub: [@Stefany-viveiros](https://github.com/Stefany-viveiros)
+- Repositório: [BS-Construtora](https://github.com/Stefany-viveiros/BS-Construtora)
