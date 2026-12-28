@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime, time, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import SQLAlchemyError
@@ -52,6 +52,8 @@ def listar_orcamentos(
     tipo: str | None = Query(None, description="Filtro pelo tipo de projeto"),
     cidade: str | None = Query(None, description="Filtro pela cidade da obra"),
     status_orcamento: StatusOrcamento | None = Query(None, alias="status"),
+    data_inicio: date | None = Query(None, description="Data inicial de recebimento (YYYY-MM-DD)"),
+    data_fim: date | None = Query(None, description="Data final de recebimento (YYYY-MM-DD)"),
     db: Session = Depends(get_db),
     admin: str = Depends(get_current_admin),
 ):
@@ -65,6 +67,12 @@ def listar_orcamentos(
             query = query.filter(Orcamento.cidade.ilike(cidade.strip()))
         if status_orcamento:
             query = query.filter(Orcamento.status == status_orcamento.value)
+        if data_inicio and data_fim and data_inicio > data_fim:
+            raise HTTPException(status_code=422, detail="A data inicial não pode ser posterior à data final.")
+        if data_inicio:
+            query = query.filter(Orcamento.created_at >= datetime.combine(data_inicio, time.min))
+        if data_fim:
+            query = query.filter(Orcamento.created_at < datetime.combine(data_fim + timedelta(days=1), time.min))
         total = query.count()
         itens = (
             query.order_by(Orcamento.id.desc())
