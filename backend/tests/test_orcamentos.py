@@ -1,4 +1,5 @@
 import pytest
+from datetime import date, timedelta
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -214,7 +215,9 @@ def test_admin_can_delete_budget(client):
     assert response.json()["message"] == "Orçamento excluído com sucesso."
 
     detail = client.get(f"/api/orcamentos/{created['id']}")
+    history = client.get(f"/api/orcamentos/{created['id']}/historico")
     assert detail.status_code == 404
+    assert history.status_code == 404
 
 
 def test_missing_budget_returns_not_found_for_admin(client):
@@ -327,8 +330,8 @@ def test_admin_budget_list_supports_received_date_filters(client):
     client.post("/api/orcamentos", json=valid_budget())
     app.dependency_overrides[get_current_admin] = lambda: "admin"
 
-    today = __import__("datetime").date.today().isoformat()
-    future = (__import__("datetime").date.today() + __import__("datetime").timedelta(days=1)).isoformat()
+    today = date.today().isoformat()
+    future = (date.today() + timedelta(days=1)).isoformat()
     current = client.get("/api/orcamentos", params={"data_inicio": today, "data_fim": today})
     future_only = client.get("/api/orcamentos", params={"data_inicio": future})
     invalid_range = client.get(
