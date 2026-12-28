@@ -17,19 +17,6 @@ class TipoProjeto(str, Enum):
     PROJETOS_CONSULTORIA = "Projetos e Consultoria"
 
 
-class CidadeObra(str, Enum):
-    COTIA = "Cotia"
-    CARAPICUIBA = "Carapicuíba"
-    BARUERI = "Barueri"
-    ITAPEVI = "Itapevi"
-    JANDIRA = "Jandira"
-    OSASCO = "Osasco"
-    VARGEM_GRANDE = "Vargem Grande Paulista"
-    EMBU = "Embu das Artes"
-    SAO_PAULO = "São Paulo"
-    OUTRA = "Outra cidade"
-
-
 # ==========================================
 # CRIAÇÃO DE ORÇAMENTO
 # ==========================================
@@ -59,9 +46,11 @@ class OrcamentoCreate(BaseModel):
         description="Tipo do projeto"
     )
 
-    cidade: CidadeObra | None = Field(
+    cidade: str | None = Field(
         default=None,
-        description="Cidade da obra"
+        min_length=2,
+        max_length=100,
+        description="Cidade da obra, incluindo cidades fora da lista sugerida"
     )
 
     descricao: str | None = Field(
@@ -86,6 +75,18 @@ class OrcamentoCreate(BaseModel):
 
         return numeros
 
+    @field_validator("cidade")
+    @classmethod
+    def normalizar_cidade(cls, valor: str | None) -> str | None:
+        if valor is None:
+            return None
+
+        cidade = valor.strip()
+        if not cidade:
+            raise ValueError("Informe a cidade da obra.")
+
+        return cidade
+
 
 # ==========================================
 # RESPOSTA DE ORÇAMENTO
@@ -96,9 +97,7 @@ class OrcamentoResponse(OrcamentoCreate):
     created_at: datetime
     updated_at: datetime | None = None
 
-    model_config = ConfigDict(
-        from_attributes=True
-    )
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ==========================================
