@@ -240,3 +240,84 @@ def test_admin_listing_rejects_invalid_pagination(client):
     response = client.get("/api/orcamentos", params={"page": 0})
 
     assert response.status_code == 422
+
+
+def test_new_budget_starts_as_received_and_creates_history(client):
+    created = client.post("/api/orcamentos", json=valid_budget()).json()
+    app.dependency_overrides[get_current_admin] = lambda: "admin"
+
+    detail = client.get(f"/api/orcamentos/{created['id']}")
+    history = client.get(f"/api/orcamentos/{created['id']}/historico")
+
+    assert detail.status_code == 200
+    assert detail.json()["status"] == "Recebido"
+    assert history.status_code == 200
+    assert len(history.json()) == 1
+    assert history.json()[0]["status_anterior"] is None
+    assert history.json()[0]["status_novo"] == "Recebido"
+
+
+def test_admin_can_update_budget_status_and_record_history(client):
+    created = client.post("/api/orcamentos", json=valid_budget()).json()
+    app.dependency_overrides[get_current_admin] = lambda: "admin"
+
+    response = client.patch(
+        f"/api/orcamentos/{created['id']}/status",
+        json={"status": "Em análise", "observacao": "Documentos em conferência."},
+    )
+    history = client.get(f"/api/orcamentos/{created['id']}/historico")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "Em análise"
+    assert history.status_code == 200
+    assert len(history.json()) == 2
+    assert history.json()[0]["status_anterior"] == "Recebido"
+    assert history.json()[0]["status_novo"] == "Em análise"
+    assert history.json()[0]["observacao"] == "Documentos em conferência."
+    assert history.json()[0]["alterado_por"] == "admin"
+
+
+def test_budget_status_filter_and_invalid_status(client):
+    first = client.post("/api/orcamentos", json=valid_budget()).json()
+    second = client.post(
+        "/api/orcamentos",
+        json=valid_budget(nome="João da Silva", telefone="11988887777"),
+    ).json()
+    app.dependency_overrides[get_current_admin] = lambda: "admin"
+
+    client.patch(
+        f"/api/orcamentos/{second['id']}/status",
+        json={"status": "Concluído"},
+    )
+    received = client.get("/api/orcamentos", params={"status": "Recebido"})
+    completed = client.get("/api/orcamentos", params={"status": "Concluído"})
+    invalid = client.patch(
+        f"/api/orcamentos/{first['id']}/status",
+        json={"status": "Status inventado"},
+    )
+
+    assert received.status_code == 200
+    assert received.json()["total"] == 1
+    assert completed.status_code == 200
+    assert completed.json()["total"] == 1
+    assert invalid.status_code == 422
+
+
+def test_budget_history_requires_admin_authentication(client):
+    created = client.post("/api/orcamentos", json=valid_budget()).json()
+    response = client.get(f"/api/orcamentos/{created['id']}/historico")
+    assert response.status_code == 401
+
+
+def test_repeating_same_status_does_not_create_duplicate_history(client):
+    created = client.post("/api/orcamentos", json=valid_budget()).json()
+    app.dependency_overrides[get_current_admin] = lambda: "admin"
+
+    response = client.patch(
+        f"/api/orcamentos/{created['id']}/status",
+        json={"status": "Recebido"},
+    )
+    history = client.get(f"/api/orcamentos/{created['id']}/historico")
+
+    assert response.status_code == 200
+    assert len(history.json()) == 1
