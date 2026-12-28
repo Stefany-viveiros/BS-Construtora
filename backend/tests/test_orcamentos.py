@@ -31,17 +31,19 @@ def client():
         finally:
             db.close()
 
+    previous_testing = getattr(app.state, "testing", False)
     app.state.testing = True
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides.pop(get_current_admin, None)
 
-    with TestClient(app) as test_client:
-        yield test_client
-
-    app.dependency_overrides.clear()
-    app.state.testing = False
-    Base.metadata.drop_all(bind=engine)
-    engine.dispose()
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        app.dependency_overrides.clear()
+        app.state.testing = previous_testing
+        Base.metadata.drop_all(bind=engine)
+        engine.dispose()
 
 
 def valid_budget(**overrides):
@@ -378,5 +380,7 @@ def test_public_budget_submission_is_rate_limited(client):
     app.state.testing = True
 
     assert all(response.status_code == 201 for response in responses[:5])
+    assert responses[5].status_code == 429
+    assert int(responses[5].headers["Retry-After"]) > 0
     assert responses[5].status_code == 429
     assert int(responses[5].headers["Retry-After"]) > 0
