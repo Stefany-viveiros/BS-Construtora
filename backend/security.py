@@ -12,151 +12,101 @@ from pwdlib import PasswordHash
 load_dotenv()
 
 
-# ==========================================
-# CONFIGURAÇÕES
-# ==========================================
-
 SECRET_KEY = os.getenv("SECRET_KEY")
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME")
 ADMIN_PASSWORD_HASH = os.getenv("ADMIN_PASSWORD_HASH")
+APP_ENV = os.getenv("APP_ENV", "development").strip().lower()
 
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60
-
-
-# ==========================================
-# CONFIGURAÇÃO DE SENHA
-# ==========================================
+MIN_SECRET_KEY_LENGTH = 32
 
 password_hash = PasswordHash.recommended()
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 
 
-# ==========================================
-# CONFIGURAÇÃO DO TOKEN
-# ==========================================
+def validate_security_configuration() -> None:
+    """Fail closed when production authentication is misconfigured."""
+    if APP_ENV not in {"production", "prod"}:
+        return
 
-oauth2_scheme = OAuth2PasswordBearer(
-    tokenUrl="/api/auth/login"
-)
-
-
-# ==========================================
-# VERIFICAR SENHA
-# ==========================================
-
-def verify_password(
-    plain_password: str,
-    hashed_password: str
-) -> bool:
-    return password_hash.verify(
-        plain_password,
-        hashed_password
-    )
+    if not SECRET_KEY or len(SECRET_KEY.encode("utf-8")) < MIN_SECRET_KEY_LENGTH:
+        raise RuntimeError(
+            "Em produção, SECRET_KEY deve ter pelo menos 32 bytes aleatórios."
+        )
+    if SECRET_KEY.lower().startswith(("substitua", "change-me", "your-secret")):
+        raise RuntimeError("SECRET_KEY ainda contém um valor de exemplo.")
+    if not ADMIN_USERNAME or not ADMIN_USERNAME.strip():
+        raise RuntimeError("ADMIN_USERNAME precisa estar configurado em produção.")
+    if not ADMIN_PASSWORD_HASH or not ADMIN_PASSWORD_HASH.startswith("$argon2"):
+        raise RuntimeError(
+            "ADMIN_PASSWORD_HASH deve conter um hash Argon2 válido em produção."
+        )
+    if "SUBSTITUA" in ADMIN_PASSWORD_HASH.upper():
+        raise RuntimeError("ADMIN_PASSWORD_HASH ainda contém um valor de exemplo.")
 
 
-# ==========================================
-# CRIAR TOKEN
-# ==========================================
+validate_security_configuration()
+
+
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    if not hashed_password:
+        return False
+    try:
+        return password_hash.verify(plain_password, hashed_password)
+    except (TypeError, ValueError):
+        # A malformed environment hash must fail authentication, not crash login.
+        return False
+
 
 def create_access_token(
     username: str,
-    expires_delta: timedelta | None = None
+    expires_delta: timedelta | None = None,
 ) -> str:
-
     if not SECRET_KEY:
-        raise RuntimeError(
-            "SECRET_KEY não configurada."
-        )
+        raise RuntimeError("SECRET_KEY não configurada.")
 
-    if expires_delta:
-        expire = (
-            datetime.now(timezone.utc)
-            + expires_delta
-        )
-    else:
-        expire = (
-            datetime.now(timezone.utc)
-            + timedelta(
-                minutes=ACCESS_TOKEN_EXPIRE_MINUTES
-            )
-        )
-
+    expire = datetime.now(timezone.utc) + (
+        expires_delta
+        if expires_delta is not None
+        else timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    )
     payload = {
         "sub": username,
         "role": "admin",
-        "exp": expire
+        "exp": expire,
     }
-
-    return jwt.encode(
-        payload,
-        SECRET_KEY,
-        algorithm=ALGORITHM
-    )
+    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
-# ==========================================
-# AUTENTICAR ADMINISTRADOR
-# ==========================================
-
-def authenticate_admin(
-    username: str,
-    password: str
-) -> bool:
-
-    if not ADMIN_USERNAME:
+def authenticate_admin(username: str, password: str) -> bool:
+    if not ADMIN_USERNAME or not ADMIN_PASSWORD_HASH:
         return False
-
-    if not ADMIN_PASSWORD_HASH:
-        return False
-
     if username != ADMIN_USERNAME:
         return False
-
-    return verify_password(
-        password,
-        ADMIN_PASSWORD_HASH
-    )
+    return verify_password(password, ADMIN_PASSWORD_HASH)
 
 
-# ==========================================
-# VALIDAR ADMINISTRADOR LOGADO
-# ==========================================
-
-def get_current_admin(
-    token: str = Depends(oauth2_scheme)
-) -> str:
-
+def get_current_admin(token: str = Depends(oauth2_scheme)) -> str:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Não foi possível validar as credenciais.",
-        headers={
-            "WWW-Authenticate": "Bearer"
-        }
+        headers={"WWW-Authenticate": "Bearer"},
     )
 
     if not SECRET_KEY:
-        raise RuntimeError(
-            "SECRET_KEY não configurada."
-        )
+        raise RuntimeError("SECRET_KEY não configurada.")
 
     try:
-        payload = jwt.decode(
-            token,
-            SECRET_KEY,
-            algorithms=[ALGORITHM]
-        )
-
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         username = payload.get("sub")
         role = payload.get("role")
-
         if (
             not username
             or role != "admin"
             or username != ADMIN_USERNAME
         ):
             raise credentials_exception
-
         return username
-
     except InvalidTokenError:
         raise credentials_exception
