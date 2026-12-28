@@ -210,7 +210,7 @@ A documentação OpenAPI também fica disponível em `/docs` quando a API está 
 | GET | `/api/orcamentos/{id}/historico` | Administrador | Consulta o histórico de atendimento. |
 | DELETE | `/api/orcamentos/{id}` | Administrador | Exclui uma solicitação. |
 
-A listagem administrativa aceita os parâmetros `page`, `limit`, `busca`, `tipo`, `cidade` e `status`. As rotas administrativas exigem o cabeçalho `Authorization: Bearer <token>`.
+A listagem administrativa aceita os parâmetros `page`, `limit`, `busca`, `tipo`, `cidade`, `status`, `data_inicio` e `data_fim` (datas no formato `YYYY-MM-DD`). As rotas administrativas exigem o cabeçalho `Authorization: Bearer <token>`.
 
 ## Testes e integração contínua
 
@@ -246,7 +246,7 @@ O workflow é acionado em pushes para `main` e branches `feat/**`, além de pull
 ## Roadmap
 
 ### Em desenvolvimento
-- [ ] Filtros por intervalo de datas.
+- [x] Filtros por intervalo de datas na listagem administrativa.
 - [ ] Edição completa dos dados da solicitação pelo painel.
 - [ ] Confirmação e trilha de auditoria para exclusões.
 - [ ] Notificações de novas solicitações.
