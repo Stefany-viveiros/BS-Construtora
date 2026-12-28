@@ -1449,15 +1449,17 @@ function App() {
           WHATSAPP FLUTUANTE
           ========================================== */}
 
-      <a
-        className="whatsapp-button"
-        href={`https://wa.me/${WHATSAPP_NUMBER}`}
-        target="_blank"
-        rel="noreferrer"
-        aria-label="Falar pelo WhatsApp"
-      >
-        <MessageCircle size={26} />
-      </a>
+      {WHATSAPP_NUMBER && (
+        <a
+          className="whatsapp-button"
+          href={`https://wa.me/${WHATSAPP_NUMBER}`}
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Falar pelo WhatsApp"
+        >
+          <MessageCircle size={26} />
+        </a>
+      )}
     </div>
   );
 }
