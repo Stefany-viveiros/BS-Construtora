@@ -141,3 +141,102 @@ def test_admin_login_rejects_invalid_credentials(client, monkeypatch):
     )
 
     assert response.status_code == 401
+
+
+def test_admin_can_view_budget_details(client):
+    created = client.post(
+        "/api/orcamentos",
+        json=valid_budget(),
+    ).json()
+
+    app.dependency_overrides[get_current_admin] = lambda: "admin"
+    response = client.get(f"/api/orcamentos/{created['id']}")
+
+    assert response.status_code == 200
+    assert response.json()["nome"] == "Maria da Silva"
+    assert response.json()["cidade"] == "Cotia"
+    assert response.json()["telefone"] == "11999991234"
+
+
+def test_budget_details_are_protected(client):
+    created = client.post(
+        "/api/orcamentos",
+        json=valid_budget(),
+    ).json()
+
+    response = client.get(f"/api/orcamentos/{created['id']}")
+
+    assert response.status_code == 401
+
+
+def test_admin_can_filter_budgets_and_paginate(client):
+    client.post("/api/orcamentos", json=valid_budget(nome="Maria da Silva", cidade="Cotia"))
+    client.post("/api/orcamentos", json=valid_budget(nome="João da Silva", cidade="Osasco"))
+    client.post("/api/orcamentos", json=valid_budget(nome="Ana Souza", cidade="Cotia"))
+
+    app.dependency_overrides[get_current_admin] = lambda: "admin"
+    response = client.get("/api/orcamentos", params={"cidade": "Cotia", "page": 1, "limit": 1})
+
+    assert response.status_code == 200
+    assert response.json()["total"] == 2
+    assert len(response.json()["items"]) == 1
+    assert response.json()["items"][0]["cidade"] == "Cotia"
+
+
+def test_admin_can_update_budget(client):
+    created = client.post(
+        "/api/orcamentos",
+        json=valid_budget(),
+    ).json()
+
+    app.dependency_overrides[get_current_admin] = lambda: "admin"
+    response = client.put(
+        f"/api/orcamentos/{created['id']}",
+        json=valid_budget(nome="Maria Atualizada", cidade="Osasco"),
+    )
+
+    assert response.status_code == 200
+    assert response.json()["nome"] == "Maria Atualizada"
+    assert response.json()["cidade"] == "Osasco"
+    assert response.json()["updated_at"] is not None
+
+
+def test_admin_can_delete_budget(client):
+    created = client.post(
+        "/api/orcamentos",
+        json=valid_budget(),
+    ).json()
+
+    app.dependency_overrides[get_current_admin] = lambda: "admin"
+    response = client.delete(f"/api/orcamentos/{created['id']}")
+
+    assert response.status_code == 200
+    assert response.json()["message"] == "Orçamento excluído com sucesso."
+
+    detail = client.get(f"/api/orcamentos/{created['id']}")
+    assert detail.status_code == 404
+
+
+def test_missing_budget_returns_not_found_for_admin(client):
+    app.dependency_overrides[get_current_admin] = lambda: "admin"
+
+    response = client.get("/api/orcamentos/99999")
+
+    assert response.status_code == 404
+
+
+def test_budget_creation_rejects_invalid_email(client):
+    response = client.post(
+        "/api/orcamentos",
+        json=valid_budget(email="email-invalido"),
+    )
+
+    assert response.status_code == 422
+
+
+def test_admin_listing_rejects_invalid_pagination(client):
+    app.dependency_overrides[get_current_admin] = lambda: "admin"
+
+    response = client.get("/api/orcamentos", params={"page": 0})
+
+    assert response.status_code == 422
