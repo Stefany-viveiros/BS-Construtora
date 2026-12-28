@@ -344,3 +344,24 @@ def test_admin_budget_list_supports_received_date_filters(client):
     assert future_only.status_code == 200
     assert future_only.json()["total"] == 0
     assert invalid_range.status_code == 422
+
+
+def test_editing_budget_preserves_status_and_status_history(client):
+    created = client.post("/api/orcamentos", json=valid_budget()).json()
+    app.dependency_overrides[get_current_admin] = lambda: "admin"
+
+    status_response = client.patch(
+        f"/api/orcamentos/{created['id']}/status",
+        json={"status": "Em análise", "observacao": "Início da avaliação."},
+    )
+    edit_response = client.put(
+        f"/api/orcamentos/{created['id']}",
+        json=valid_budget(nome="Maria Atualizada", cidade="Osasco"),
+    )
+    history = client.get(f"/api/orcamentos/{created['id']}/historico")
+
+    assert status_response.status_code == 200
+    assert edit_response.status_code == 200
+    assert edit_response.json()["nome"] == "Maria Atualizada"
+    assert edit_response.json()["status"] == "Em análise"
+    assert len(history.json()) == 2
