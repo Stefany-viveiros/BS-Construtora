@@ -58,6 +58,7 @@ function AdminApp() {
   const [editingBudget, setEditingBudget] = useState(false);
   const [editForm, setEditForm] = useState({ nome: '', telefone: '', email: '', tipo: 'Residencial', cidade: '', descricao: '' });
   const [editSaving, setEditSaving] = useState(false);
+  const [deletingBudget, setDeletingBudget] = useState(false);
 
   const logout = useCallback(() => {
     sessionStorage.removeItem(TOKEN_KEY);
@@ -183,6 +184,34 @@ function AdminApp() {
       }
     } finally {
       setDetailLoading(false);
+    }
+  }
+
+  async function deleteBudget() {
+    if (!selectedBudget || deletingBudget) return;
+    const confirmed = window.confirm(`Deseja realmente excluir a solicitação de ${selectedBudget.nome}? Esta ação não pode ser desfeita.`);
+    if (!confirmed) return;
+    setDeletingBudget(true);
+    setDetailError('');
+    try {
+      const response = await fetch(`${API_URL}/api/orcamentos/${selectedBudget.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      await readResponse(response);
+      setSelectedBudget(null);
+      setBudgetHistory([]);
+      setEditingBudget(false);
+      await loadBudgets();
+    } catch (err) {
+      if (err.status === 401) {
+        logout();
+        setError('Sua sessão expirou. Entre novamente.');
+      } else {
+        setDetailError(err.message || 'Não foi possível excluir a solicitação.');
+      }
+    } finally {
+      setDeletingBudget(false);
     }
   }
 
@@ -324,7 +353,8 @@ function AdminApp() {
             {selectedBudget && (
               <div className="admin-detail-content">
                 <div className="admin-detail-actions">
-                  <button className="admin-detail-edit" onClick={() => setEditingBudget((value) => !value)}>{editingBudget ? 'Cancelar edição' : 'Editar dados'}</button>
+                  <button className="admin-detail-delete" onClick={deleteBudget} disabled={deletingBudget || editingBudget}>{deletingBudget ? 'Excluindo...' : 'Excluir solicitação'}</button>
+                  <button className="admin-detail-edit" onClick={() => setEditingBudget((value) => !value)} disabled={deletingBudget}>{editingBudget ? 'Cancelar edição' : 'Editar dados'}</button>
                 </div>
                 {editingBudget ? (
                   <div className="admin-edit-form">
