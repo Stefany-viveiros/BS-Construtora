@@ -29,6 +29,7 @@ O projeto está organizado em duas aplicações integradas:
 
 ### Painel administrativo
 - Autenticação administrativa com token JWT.
+- Limitação temporária de tentativas no formulário público e no login administrativo.
 - Listagem paginada de solicitações.
 - Busca por nome e filtros por tipo de projeto, cidade e status.
 - Consulta detalhada e edição dos dados de cada solicitação.
@@ -240,7 +241,8 @@ O workflow é acionado em pushes para `main` e branches `feat/**`, além de pull
 - Configure `FRONTEND_URL` para a origem autorizada do frontend.
 - Utilize HTTPS e uma chave JWT forte e exclusiva fora do ambiente local.
 - O SQLite é a configuração padrão para desenvolvimento. Antes de operar em produção, avalie um banco gerenciado e persistente.
-- Antes de disponibilizar publicamente, implemente e valide controles adicionais como rate limiting, proteção contra spam, backups, monitoramento e política de retenção de dados.
+- O limitador atual protege o formulário público (5 envios/minuto por IP) e o login (5 tentativas/15 minutos por IP) em cada processo da API. É uma proteção inicial em memória; em produção com múltiplas instâncias, substitua por um limitador compartilhado (por exemplo, Redis) e configure proxy confiável antes de usar IP encaminhado.
+- Antes de disponibilizar publicamente, implemente e valide proteção adicional contra spam, backups, monitoramento e política de retenção de dados.
 - Utilize somente imagens, depoimentos, métricas e informações comerciais reais e autorizadas. Imagens ilustrativas não devem ser apresentadas como registros de obras executadas.
 
 ## Roadmap
