@@ -5,241 +5,185 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import Orcamento
+from models import HistoricoOrcamento, Orcamento
 from schemas import (
+    HistoricoOrcamentoResponse,
     OrcamentoCreate,
-    OrcamentoResponse,
-    OrcamentoListResponse,
     OrcamentoCreateResponse,
+    OrcamentoListResponse,
+    OrcamentoResponse,
+    OrcamentoStatusUpdate,
+    StatusOrcamento,
 )
 from security import get_current_admin
 
 
-router = APIRouter(
-    prefix="/api/orcamentos",
-    tags=["Orçamentos"]
-)
+router = APIRouter(prefix="/api/orcamentos", tags=["Orçamentos"])
 
 
-# ==========================================
-# CRIAR ORÇAMENTO (PÚBLICO)
-# ==========================================
-
-@router.post(
-    "",
-    response_model=OrcamentoCreateResponse,
-    status_code=status.HTTP_201_CREATED
-)
-def criar_orcamento(
-    dados: OrcamentoCreate,
-    db: Session = Depends(get_db)
-):
-    novo_orcamento = Orcamento(
-        nome=dados.nome,
-        telefone=dados.telefone,
-        email=dados.email,
-        tipo=dados.tipo,
-        cidade=dados.cidade,
-        descricao=dados.descricao
-    )
-
+@router.post("", response_model=OrcamentoCreateResponse, status_code=status.HTTP_201_CREATED)
+def criar_orcamento(dados: OrcamentoCreate, db: Session = Depends(get_db)):
+    novo_orcamento = Orcamento(**dados.model_dump(), status=StatusOrcamento.RECEBIDO.value)
     try:
         db.add(novo_orcamento)
+        db.flush()
+        db.add(HistoricoOrcamento(
+            orcamento_id=novo_orcamento.id,
+            status_anterior=None,
+            status_novo=StatusOrcamento.RECEBIDO.value,
+            observacao="Solicitação recebida pelo formulário do site.",
+            alterado_por="sistema",
+        ))
         db.commit()
-        db.refresh(novo_orcamento)
-
-        return {
-            "message": "Orçamento enviado com sucesso.",
-            "id": novo_orcamento.id
-        }
-
+        return {"message": "Orçamento enviado com sucesso.", "id": novo_orcamento.id}
     except SQLAlchemyError:
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Não foi possível salvar o orçamento."
+            detail="Não foi possível salvar o orçamento.",
         )
 
 
-# ==========================================
-# LISTAR ORÇAMENTOS (ADMINISTRADOR)
-# ==========================================
-
-@router.get(
-    "",
-    response_model=OrcamentoListResponse
-)
+@router.get("", response_model=OrcamentoListResponse)
 def listar_orcamentos(
-    page: int = Query(1, ge=1, description="Número da página"),
-    limit: int = Query(
-        10, ge=1, le=100,
-        description="Quantidade de registros por página"
-    ),
-    busca: str | None = Query(
-        None, description="Busca pelo nome do cliente"
-    ),
-    tipo: str | None = Query(
-        None, description="Filtro pelo tipo de projeto"
-    ),
-    cidade: str | None = Query(
-        None, description="Filtro pela cidade da obra"
-    ),
+    page: int = Query(1, ge=1),
+    limit: int = Query(10, ge=1, le=100),
+    busca: str | None = Query(None, description="Busca pelo nome do cliente"),
+    tipo: str | None = Query(None, description="Filtro pelo tipo de projeto"),
+    cidade: str | None = Query(None, description="Filtro pela cidade da obra"),
+    status_orcamento: StatusOrcamento | None = Query(None, alias="status"),
     db: Session = Depends(get_db),
-    admin: str = Depends(get_current_admin)
+    admin: str = Depends(get_current_admin),
 ):
     try:
         query = db.query(Orcamento)
-
         if busca:
-            query = query.filter(Orcamento.nome.ilike(f"%{busca}%"))
-
+            query = query.filter(Orcamento.nome.ilike(f"%{busca.strip()}%"))
         if tipo:
             query = query.filter(Orcamento.tipo == tipo)
-
         if cidade:
-            query = query.filter(Orcamento.cidade == cidade)
-
+            query = query.filter(Orcamento.cidade.ilike(cidade.strip()))
+        if status_orcamento:
+            query = query.filter(Orcamento.status == status_orcamento.value)
         total = query.count()
-        offset = (page - 1) * limit
-
         itens = (
             query.order_by(Orcamento.id.desc())
-            .offset(offset)
+            .offset((page - 1) * limit)
             .limit(limit)
             .all()
         )
-
         return {"total": total, "items": itens}
-
     except SQLAlchemyError:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Não foi possível consultar os orçamentos."
+            detail="Não foi possível consultar os orçamentos.",
         )
 
 
-# ==========================================
-# BUSCAR ORÇAMENTO POR ID (ADMINISTRADOR)
-# ==========================================
+@router.get("/{orcamento_id}/historico", response_model=list[HistoricoOrcamentoResponse])
+def listar_historico(
+    orcamento_id: int,
+    db: Session = Depends(get_db),
+    admin: str = Depends(get_current_admin),
+):
+    orcamento = db.query(Orcamento).filter(Orcamento.id == orcamento_id).first()
+    if not orcamento:
+        raise HTTPException(status_code=404, detail="Orçamento não encontrado.")
+    return (
+        db.query(HistoricoOrcamento)
+        .filter(HistoricoOrcamento.orcamento_id == orcamento_id)
+        .order_by(HistoricoOrcamento.created_at.desc(), HistoricoOrcamento.id.desc())
+        .all()
+    )
 
-@router.get(
-    "/{orcamento_id}",
-    response_model=OrcamentoResponse
-)
+
+@router.patch("/{orcamento_id}/status", response_model=OrcamentoResponse)
+def atualizar_status(
+    orcamento_id: int,
+    dados: OrcamentoStatusUpdate,
+    db: Session = Depends(get_db),
+    admin: str = Depends(get_current_admin),
+):
+    try:
+        orcamento = db.query(Orcamento).filter(Orcamento.id == orcamento_id).first()
+        if not orcamento:
+            raise HTTPException(status_code=404, detail="Orçamento não encontrado.")
+        novo_status = dados.status.value
+        status_anterior = orcamento.status
+        if status_anterior != novo_status:
+            orcamento.status = novo_status
+            orcamento.updated_at = datetime.utcnow()
+            db.add(HistoricoOrcamento(
+                orcamento_id=orcamento.id,
+                status_anterior=status_anterior,
+                status_novo=novo_status,
+                observacao=dados.observacao,
+                alterado_por=admin,
+            ))
+            db.commit()
+            db.refresh(orcamento)
+        return orcamento
+    except HTTPException:
+        raise
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Não foi possível atualizar o status do orçamento.",
+        )
+
+
+@router.get("/{orcamento_id}", response_model=OrcamentoResponse)
 def buscar_orcamento(
     orcamento_id: int,
     db: Session = Depends(get_db),
-    admin: str = Depends(get_current_admin)
+    admin: str = Depends(get_current_admin),
 ):
-    try:
-        orcamento = (
-            db.query(Orcamento)
-            .filter(Orcamento.id == orcamento_id)
-            .first()
-        )
-
-        if not orcamento:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Orçamento não encontrado."
-            )
-
-        return orcamento
-
-    except HTTPException:
-        raise
-
-    except SQLAlchemyError:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Não foi possível consultar o orçamento."
-        )
+    orcamento = db.query(Orcamento).filter(Orcamento.id == orcamento_id).first()
+    if not orcamento:
+        raise HTTPException(status_code=404, detail="Orçamento não encontrado.")
+    return orcamento
 
 
-# ==========================================
-# ATUALIZAR ORÇAMENTO (ADMINISTRADOR)
-# ==========================================
-
-@router.put(
-    "/{orcamento_id}",
-    response_model=OrcamentoResponse
-)
+@router.put("/{orcamento_id}", response_model=OrcamentoResponse)
 def atualizar_orcamento(
     orcamento_id: int,
     dados: OrcamentoCreate,
     db: Session = Depends(get_db),
-    admin: str = Depends(get_current_admin)
+    admin: str = Depends(get_current_admin),
 ):
     try:
-        orcamento = (
-            db.query(Orcamento)
-            .filter(Orcamento.id == orcamento_id)
-            .first()
-        )
-
+        orcamento = db.query(Orcamento).filter(Orcamento.id == orcamento_id).first()
         if not orcamento:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Orçamento não encontrado."
-            )
-
-        orcamento.nome = dados.nome
-        orcamento.telefone = dados.telefone
-        orcamento.email = dados.email
-        orcamento.tipo = dados.tipo
-        orcamento.cidade = dados.cidade
-        orcamento.descricao = dados.descricao
+            raise HTTPException(status_code=404, detail="Orçamento não encontrado.")
+        for campo, valor in dados.model_dump().items():
+            setattr(orcamento, campo, valor)
         orcamento.updated_at = datetime.utcnow()
-
         db.commit()
         db.refresh(orcamento)
         return orcamento
-
     except HTTPException:
         raise
-
     except SQLAlchemyError:
         db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Não foi possível atualizar o orçamento."
-        )
+        raise HTTPException(status_code=500, detail="Não foi possível atualizar o orçamento.")
 
-
-# ==========================================
-# EXCLUIR ORÇAMENTO (ADMINISTRADOR)
-# ==========================================
 
 @router.delete("/{orcamento_id}")
 def excluir_orcamento(
     orcamento_id: int,
     db: Session = Depends(get_db),
-    admin: str = Depends(get_current_admin)
+    admin: str = Depends(get_current_admin),
 ):
     try:
-        orcamento = (
-            db.query(Orcamento)
-            .filter(Orcamento.id == orcamento_id)
-            .first()
-        )
-
+        orcamento = db.query(Orcamento).filter(Orcamento.id == orcamento_id).first()
         if not orcamento:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Orçamento não encontrado."
-            )
-
+            raise HTTPException(status_code=404, detail="Orçamento não encontrado.")
         db.delete(orcamento)
         db.commit()
-
         return {"message": "Orçamento excluído com sucesso."}
-
     except HTTPException:
         raise
-
     except SQLAlchemyError:
         db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Não foi possível excluir o orçamento."
-        )
+        raise HTTPException(status_code=500, detail="Não foi possível excluir o orçamento.")
