@@ -321,3 +321,23 @@ def test_repeating_same_status_does_not_create_duplicate_history(client):
 
     assert response.status_code == 200
     assert len(history.json()) == 1
+
+
+def test_admin_budget_list_supports_received_date_filters(client):
+    client.post("/api/orcamentos", json=valid_budget())
+    app.dependency_overrides[get_current_admin] = lambda: "admin"
+
+    today = __import__("datetime").date.today().isoformat()
+    future = (__import__("datetime").date.today() + __import__("datetime").timedelta(days=1)).isoformat()
+    current = client.get("/api/orcamentos", params={"data_inicio": today, "data_fim": today})
+    future_only = client.get("/api/orcamentos", params={"data_inicio": future})
+    invalid_range = client.get(
+        "/api/orcamentos",
+        params={"data_inicio": future, "data_fim": today},
+    )
+
+    assert current.status_code == 200
+    assert current.json()["total"] == 1
+    assert future_only.status_code == 200
+    assert future_only.json()["total"] == 0
+    assert invalid_range.status_code == 422
