@@ -26,7 +26,12 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 
 
 def validate_security_configuration() -> None:
-    """Fail closed when production authentication is misconfigured."""
+    """Fail closed when the runtime environment or production auth is misconfigured."""
+    supported_environments = {"development", "dev", "test", "testing", "production", "prod"}
+    if APP_ENV not in supported_environments:
+        raise RuntimeError(
+            "APP_ENV inválido. Use development, test ou production."
+        )
     if APP_ENV not in {"production", "prod"}:
         return
 
