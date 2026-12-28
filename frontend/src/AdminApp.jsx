@@ -45,6 +45,10 @@ function AdminApp() {
   const [selectedBudget, setSelectedBudget] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState('');
+  const [budgetHistory, setBudgetHistory] = useState([]);
+  const [selectedStatus, setSelectedStatus] = useState('Recebido');
+  const [statusNote, setStatusNote] = useState('');
+  const [statusSaving, setStatusSaving] = useState(false);
 
   const logout = useCallback(() => {
     sessionStorage.removeItem(TOKEN_KEY);
@@ -52,6 +56,7 @@ function AdminApp() {
     setBudgets([]);
     setTotal(0);
     setSelectedBudget(null);
+    setBudgetHistory([]);
     setPassword('');
     setAppliedSearch('');
     setSearch('');
@@ -129,6 +134,8 @@ function AdminApp() {
 
   async function openBudgetDetails(id) {
     setSelectedBudget(null);
+    setBudgetHistory([]);
+    setStatusNote('');
     setDetailError('');
     setDetailLoading(true);
     try {
@@ -137,6 +144,12 @@ function AdminApp() {
       });
       const data = await readResponse(response);
       setSelectedBudget(data);
+      setSelectedStatus(data.status || 'Recebido');
+      const historyResponse = await fetch(`${API_URL}/api/orcamentos/${id}/historico`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const historyData = await readResponse(historyResponse);
+      setBudgetHistory(Array.isArray(historyData) ? historyData : []);
     } catch (err) {
       if (err.status === 401) {
         logout();
@@ -146,6 +159,40 @@ function AdminApp() {
       }
     } finally {
       setDetailLoading(false);
+    }
+  }
+
+  async function saveBudgetStatus() {
+    if (!selectedBudget || statusSaving) return;
+    setStatusSaving(true);
+    setDetailError('');
+    try {
+      const response = await fetch(`${API_URL}/api/orcamentos/${selectedBudget.id}/status`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ status: selectedStatus, observacao: statusNote.trim() || null }),
+      });
+      const updated = await readResponse(response);
+      setSelectedBudget(updated);
+      setStatusNote('');
+      const historyResponse = await fetch(`${API_URL}/api/orcamentos/${updated.id}/historico`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const historyData = await readResponse(historyResponse);
+      setBudgetHistory(Array.isArray(historyData) ? historyData : []);
+      await loadBudgets();
+    } catch (err) {
+      if (err.status === 401) {
+        logout();
+        setError('Sua sessão expirou. Entre novamente.');
+      } else {
+        setDetailError(err.message || 'Não foi possível atualizar o status.');
+      }
+    } finally {
+      setStatusSaving(false);
     }
   }
 
@@ -224,7 +271,24 @@ function AdminApp() {
                   <div><small>RECEBIDO EM</small><strong>{formatDate(selectedBudget.created_at)}</strong></div>
                   <div><small>ÚLTIMA ATUALIZAÇÃO</small><strong>{formatDate(selectedBudget.updated_at)}</strong></div>
                 </div>
+                <div className="admin-status-editor">
+                  <div><small>STATUS DO ATENDIMENTO</small><strong>{selectedBudget.status || 'Recebido'}</strong></div>
+                  <label>Atualizar status
+                    <select value={selectedStatus} onChange={(event) => setSelectedStatus(event.target.value)}>
+                      <option>Recebido</option><option>Em análise</option><option>Em negociação</option><option>Aprovado</option><option>Concluído</option><option>Cancelado</option>
+                    </select>
+                  </label>
+                  <label>Observação (opcional)
+                    <textarea rows="2" maxLength="500" value={statusNote} onChange={(event) => setStatusNote(event.target.value)} placeholder="Registre o motivo ou próximo passo..." />
+                  </label>
+                  <button className="admin-status-save" onClick={saveBudgetStatus} disabled={statusSaving || selectedStatus === selectedBudget.status}>
+                    {statusSaving ? 'Salvando...' : 'Salvar status'}
+                  </button>
+                </div>
                 <div className="admin-detail-description"><small>DESCRIÇÃO DA SOLICITAÇÃO</small><p>{selectedBudget.descricao || 'Nenhuma descrição informada.'}</p></div>
+                <section className="admin-history"><h3>Histórico de atendimento</h3>
+                  {budgetHistory.length === 0 ? <p>Nenhuma alteração registrada.</p> : <ol>{budgetHistory.map((entry) => <li key={entry.id}><strong>{entry.status_novo}</strong><span>{formatDate(entry.created_at)} · {entry.alterado_por}</span>{entry.observacao && <p>{entry.observacao}</p>}</li>)}</ol>}
+                </section>
                 <button className="admin-detail-back" onClick={() => setSelectedBudget(null)}><ChevronLeft size={16} /> Voltar à listagem</button>
               </div>
             )}
