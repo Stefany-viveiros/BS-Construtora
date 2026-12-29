@@ -78,6 +78,12 @@ def test_cors_origin_parser_accepts_explicit_https_origins_in_production():
         "https://example.com/admin",
         "https://user:password@example.com",
         "http://example.com",
+        "https://example.com:invalid",
+        "https://example.com:99999",
+        "https://example.com:",
+        "https://",
+        "https://example.com with-space",
+        "https://example.com\\\\evil.test",
     ],
 )
 def test_cors_origin_parser_rejects_unsafe_production_origins(origin):
