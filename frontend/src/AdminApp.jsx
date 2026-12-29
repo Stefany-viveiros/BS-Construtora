@@ -61,6 +61,7 @@ function AdminApp() {
   const [deletingBudget, setDeletingBudget] = useState(false);
   const dialogRef = useRef(null);
   const dialogOpenerRef = useRef(null);
+  const isDialogOpen = Boolean(detailLoading || selectedBudget || detailError);
 
   const logout = useCallback(() => {
     sessionStorage.removeItem(TOKEN_KEY);
@@ -290,7 +291,14 @@ function AdminApp() {
   }
 
   useEffect(() => {
-    if (!detailLoading && !selectedBudget && !detailError) return undefined;
+    if (!isDialogOpen) return undefined;
+    return () => {
+      if (dialogOpenerRef.current?.isConnected) dialogOpenerRef.current.focus();
+    };
+  }, [isDialogOpen]);
+
+  useEffect(() => {
+    if (!isDialogOpen) return undefined;
 
     const dialog = dialogRef.current;
     if (!dialog) return undefined;
@@ -331,11 +339,8 @@ function AdminApp() {
     };
 
     window.addEventListener('keydown', handleDialogKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleDialogKeyDown);
-      if (dialogOpenerRef.current?.isConnected) dialogOpenerRef.current.focus();
-    };
-  }, [detailLoading, selectedBudget, detailError, deletingBudget, editSaving, statusSaving]);
+    return () => window.removeEventListener('keydown', handleDialogKeyDown);
+  }, [isDialogOpen, deletingBudget, editSaving, statusSaving]);
 
   if (!token) {
     return (
