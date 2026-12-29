@@ -60,6 +60,20 @@ def valid_budget(**overrides):
     return payload
 
 
+def test_public_services_match_the_website_offerings(client):
+    response = client.get("/api/servicos")
+
+    assert response.status_code == 200
+    assert response.json()["items"] == [
+        "Construção Residencial",
+        "Obras Comerciais",
+        "Reformas em Geral",
+        "Pisos e Revestimentos",
+        "Instalações Elétricas",
+        "Pintura e Acabamento",
+    ]
+
+
 def test_public_budget_creation_accepts_custom_city(client):
     response = client.post(
         "/api/orcamentos",
