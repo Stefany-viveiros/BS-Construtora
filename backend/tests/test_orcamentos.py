@@ -264,6 +264,26 @@ def test_budget_creation_accepts_optional_empty_email(client):
 
     assert response.status_code == 201
 
+def test_budget_creation_rejects_email_longer_than_database_column(client):
+    long_email = f"{'a' * 140}@example.com"
+    response = client.post(
+        "/api/orcamentos",
+        json=valid_budget(email=long_email),
+    )
+
+    assert response.status_code == 422
+
+
+def test_admin_listing_rejects_overlong_search_filters(client):
+    app.dependency_overrides[get_current_admin] = lambda: "admin"
+
+    search_response = client.get("/api/orcamentos", params={"busca": "a" * 151})
+    city_response = client.get("/api/orcamentos", params={"cidade": "a" * 101})
+
+    assert search_response.status_code == 422
+    assert city_response.status_code == 422
+
+
 def test_budget_creation_rejects_invalid_email(client):
     response = client.post(
         "/api/orcamentos",
