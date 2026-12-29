@@ -49,7 +49,7 @@ def listar_orcamentos(
     page: int = Query(1, ge=1),
     limit: int = Query(10, ge=1, le=100),
     busca: str | None = Query(None, max_length=150, description="Busca pelo nome do cliente"),
-    tipo: str | None = Query(None, description="Filtro pelo tipo de projeto"),
+    tipo: str | None = Query(None, max_length=100, description="Filtro pelo tipo de projeto"),
     cidade: str | None = Query(None, max_length=100, description="Filtro pela cidade da obra"),
     status_orcamento: StatusOrcamento | None = Query(None, alias="status"),
     data_inicio: date | None = Query(None, description="Data inicial de recebimento (YYYY-MM-DD)"),
