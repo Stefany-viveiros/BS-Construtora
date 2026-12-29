@@ -140,11 +140,22 @@ def parse_allowed_origins(configured_origins: str, app_env: str) -> list[str]:
 
     normalized = []
     for origin in origins:
-        parsed = urlsplit(origin)
+        try:
+            parsed = urlsplit(origin)
+            hostname = parsed.hostname
+            # Accessing .port also validates malformed and out-of-range ports.
+            parsed.port
+        except ValueError as exc:
+            raise RuntimeError("Origem CORS inválida.") from exc
+
         if (
-            "*" in origin
+            any(character.isspace() for character in origin)
+            or "\\" in origin
+            or "*" in origin
             or parsed.scheme not in {"http", "https"}
             or not parsed.netloc
+            or not hostname
+            or parsed.netloc.endswith(":")
             or parsed.username is not None
             or parsed.password is not None
             or parsed.path not in {"", "/"}
@@ -156,7 +167,7 @@ def parse_allowed_origins(configured_origins: str, app_env: str) -> list[str]:
             )
         if app_env in {"production", "prod"} and parsed.scheme != "https":
             raise RuntimeError("As origens CORS de produção devem usar HTTPS.")
-        if app_env in {"production", "prod"} and parsed.hostname in {
+        if app_env in {"production", "prod"} and hostname.lower() in {
             "localhost", "127.0.0.1", "::1"
         }:
             raise RuntimeError("Origens locais não são permitidas na configuração CORS de produção.")
