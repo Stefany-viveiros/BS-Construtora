@@ -590,3 +590,36 @@ def test_security_configuration_rejects_malformed_argon2_hash(monkeypatch):
 
     with pytest.raises(RuntimeError, match="hash Argon2 válido"):
         security.validate_security_configuration()
+
+
+
+def test_unknown_admin_username_uses_dummy_password_hash(monkeypatch):
+    import security
+
+    verified_hashes = []
+    monkeypatch.setattr(security, "ADMIN_USERNAME", "admin")
+    monkeypatch.setattr(security, "ADMIN_PASSWORD_HASH", "configured-hash")
+    monkeypatch.setattr(
+        security,
+        "verify_password",
+        lambda password, hashed_password: verified_hashes.append(hashed_password) or False,
+    )
+
+    assert security.authenticate_admin("unknown-user", "any-password") is False
+    assert verified_hashes == [security.DUMMY_PASSWORD_HASH]
+
+
+def test_admin_username_match_verifies_configured_password_hash(monkeypatch):
+    import security
+
+    verified_hashes = []
+    monkeypatch.setattr(security, "ADMIN_USERNAME", "admin")
+    monkeypatch.setattr(security, "ADMIN_PASSWORD_HASH", "configured-hash")
+    monkeypatch.setattr(
+        security,
+        "verify_password",
+        lambda password, hashed_password: verified_hashes.append(hashed_password) or True,
+    )
+
+    assert security.authenticate_admin("admin", "correct-password") is True
+    assert verified_hashes == ["configured-hash"]
