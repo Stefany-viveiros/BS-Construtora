@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Building2, ClipboardList, LogOut, RefreshCw, Search, ShieldCheck, X, Eye, ChevronLeft } from 'lucide-react';
 import './admin.css';
 
@@ -59,6 +59,8 @@ function AdminApp() {
   const [editForm, setEditForm] = useState({ nome: '', telefone: '', email: '', tipo: 'Residencial', cidade: '', descricao: '' });
   const [editSaving, setEditSaving] = useState(false);
   const [deletingBudget, setDeletingBudget] = useState(false);
+  const dialogRef = useRef(null);
+  const dialogOpenerRef = useRef(null);
 
   const logout = useCallback(() => {
     sessionStorage.removeItem(TOKEN_KEY);
@@ -156,6 +158,7 @@ function AdminApp() {
   }
 
   async function openBudgetDetails(id) {
+    dialogOpenerRef.current = document.activeElement;
     setSelectedBudget(null);
     setBudgetHistory([]);
     setStatusNote('');
@@ -289,16 +292,49 @@ function AdminApp() {
   useEffect(() => {
     if (!detailLoading && !selectedBudget && !detailError) return undefined;
 
+    const dialog = dialogRef.current;
+    if (!dialog) return undefined;
+
+    const getFocusableElements = () => Array.from(
+      dialog.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter((element) => element.getAttribute('aria-hidden') !== 'true');
+
+    dialog.focus();
+
     const handleDialogKeyDown = (event) => {
       if (event.key === 'Escape' && !deletingBudget && !editSaving && !statusSaving) {
         setSelectedBudget(null);
         setDetailError('');
         setEditingBudget(false);
+        return;
+      }
+
+      if (event.key !== 'Tab') return;
+      const focusable = getFocusableElements();
+      if (focusable.length === 0) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
       }
     };
 
     window.addEventListener('keydown', handleDialogKeyDown);
-    return () => window.removeEventListener('keydown', handleDialogKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleDialogKeyDown);
+      if (dialogOpenerRef.current?.isConnected) dialogOpenerRef.current.focus();
+    };
   }, [detailLoading, selectedBudget, detailError, deletingBudget, editSaving, statusSaving]);
 
   if (!token) {
@@ -358,7 +394,7 @@ function AdminApp() {
             setDetailError('');
           }
         }}>
-          <section className="admin-detail-modal" role="dialog" aria-modal="true" aria-labelledby="admin-detail-title">
+          <section ref={dialogRef} className="admin-detail-modal" role="dialog" aria-modal="true" aria-labelledby="admin-detail-title" tabIndex="-1">
             <div className="admin-detail-heading">
               <div><span className="admin-eyebrow">SOLICITAÇÃO RECEBIDA</span><h2 id="admin-detail-title">Detalhes do orçamento</h2></div>
               <button className="admin-modal-close" onClick={() => { setSelectedBudget(null); setDetailError(''); }} aria-label="Fechar detalhes"><X size={20} /></button>
