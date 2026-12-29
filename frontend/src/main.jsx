@@ -374,7 +374,7 @@ function App() {
 
     const payload = {
       nome,
-      email,
+      email: email || null,
       telefone: form.telefone,
       cidade: cidadeFinal,
       tipo: form.tipo,
