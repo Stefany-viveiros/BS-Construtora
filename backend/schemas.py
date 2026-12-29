@@ -30,6 +30,14 @@ class OrcamentoCreate(BaseModel):
     cidade: str | None = Field(default=None, min_length=2, max_length=100)
     descricao: str | None = Field(default=None, max_length=1000)
 
+    @field_validator("nome")
+    @classmethod
+    def normalizar_nome(cls, valor: str) -> str:
+        nome = valor.strip()
+        if len(nome) < 3:
+            raise ValueError("Informe um nome com pelo menos 3 caracteres.")
+        return nome
+
     @field_validator("telefone")
     @classmethod
     def validar_telefone(cls, valor: str) -> str:
@@ -37,6 +45,14 @@ class OrcamentoCreate(BaseModel):
         if len(numeros) not in (10, 11):
             raise ValueError("O telefone deve conter 10 ou 11 dígitos.")
         return numeros
+
+    @field_validator("descricao")
+    @classmethod
+    def normalizar_descricao(cls, valor: str | None) -> str | None:
+        if valor is None:
+            return None
+        descricao = valor.strip()
+        return descricao or None
 
     @field_validator("cidade")
     @classmethod
