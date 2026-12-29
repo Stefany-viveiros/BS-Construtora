@@ -254,6 +254,15 @@ def test_missing_budget_returns_not_found_for_admin(client):
     assert response.status_code == 404
 
 
+
+def test_budget_creation_accepts_optional_empty_email(client):
+    response = client.post(
+        "/api/orcamentos",
+        json=valid_budget(email=None),
+    )
+
+    assert response.status_code == 201
+
 def test_budget_creation_rejects_invalid_email(client):
     response = client.post(
         "/api/orcamentos",
