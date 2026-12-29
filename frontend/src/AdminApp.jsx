@@ -62,6 +62,7 @@ function AdminApp() {
   const dialogRef = useRef(null);
   const dialogOpenerRef = useRef(null);
   const detailRequestIdRef = useRef(0);
+  const listRequestIdRef = useRef(0);
   const isDialogOpen = Boolean(detailLoading || selectedBudget || detailError);
 
   function closeBudgetDetails() {
@@ -75,6 +76,7 @@ function AdminApp() {
 
   const logout = useCallback(() => {
     detailRequestIdRef.current += 1;
+    listRequestIdRef.current += 1;
     sessionStorage.removeItem(TOKEN_KEY);
     setToken('');
     setBudgets([]);
@@ -103,6 +105,7 @@ function AdminApp() {
 
   const loadBudgets = useCallback(async () => {
     if (!token) return;
+    const requestId = ++listRequestIdRef.current;
     setLoading(true);
     setError('');
     try {
@@ -117,9 +120,11 @@ function AdminApp() {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await readResponse(response);
+      if (requestId !== listRequestIdRef.current) return;
       setBudgets(Array.isArray(data.items) ? data.items : []);
       setTotal(Number.isFinite(data.total) ? data.total : 0);
     } catch (err) {
+      if (requestId !== listRequestIdRef.current) return;
       if (err.status === 401) {
         logout();
         setError('Sua sessão expirou. Entre novamente.');
@@ -127,7 +132,7 @@ function AdminApp() {
         setError(err.message || 'Falha de comunicação com a API.');
       }
     } finally {
-      setLoading(false);
+      if (requestId === listRequestIdRef.current) setLoading(false);
     }
   }, [token, page, appliedSearch, appliedType, appliedCity, appliedStatus, appliedStartDate, appliedEndDate, logout]);
 
