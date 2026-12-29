@@ -459,6 +459,7 @@ function App() {
           </a>
 
           <nav
+            id="primary-navigation"
             className={`nav ${
               menuOpen ? 'nav-open' : ''
             }`}
@@ -489,6 +490,8 @@ function App() {
             aria-label={
               menuOpen ? 'Fechar menu' : 'Abrir menu'
             }
+            aria-expanded={menuOpen}
+            aria-controls="primary-navigation"
           >
             {menuOpen ? (
               <X size={25} />
