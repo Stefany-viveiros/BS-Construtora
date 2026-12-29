@@ -60,6 +60,14 @@ def valid_budget(**overrides):
     return payload
 
 
+def test_admin_listing_rejects_overlong_project_type_filter(client):
+    app.dependency_overrides[get_current_admin] = lambda: "admin"
+
+    response = client.get("/api/orcamentos", params={"tipo": "a" * 101})
+
+    assert response.status_code == 422
+
+
 def test_public_services_match_the_website_offerings(client):
     response = client.get("/api/servicos")
 
