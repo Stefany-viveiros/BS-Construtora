@@ -405,11 +405,14 @@ function App() {
       }
 
       if (!response.ok) {
-        console.error('Erro da API:', data);
+        const apiMessage = typeof data?.detail === 'string'
+          ? data.detail
+          : Array.isArray(data?.detail)
+            ? data.detail.map((item) => item?.msg).filter(Boolean).join(' ')
+            : '';
 
         throw new Error(
-          data?.detail?.[0]?.msg ||
-            'Não foi possível enviar sua solicitação.'
+          apiMessage || 'Não foi possível enviar sua solicitação.'
         );
       }
 
@@ -426,9 +429,7 @@ function App() {
         tipo: '',
         descricao: '',
       });
-    } catch (error) {
-      console.error('Erro ao enviar orçamento:', error);
-
+    } catch {
       setStatus(
         'Não foi possível enviar agora. Entre em contato pelo WhatsApp.'
       );
