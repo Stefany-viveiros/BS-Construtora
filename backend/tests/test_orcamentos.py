@@ -470,6 +470,21 @@ def test_admin_login_is_rate_limited(client):
     assert responses[5].status_code == 429
     assert int(responses[5].headers["Retry-After"]) > 0
 
+
+def test_expired_admin_token_is_rejected(monkeypatch):
+    import security
+
+    monkeypatch.setattr(security, "SECRET_KEY", "test-secret-key-with-enough-entropy")
+    expired_token = security.create_access_token(
+        "admin",
+        expires_delta=timedelta(seconds=-1),
+    )
+
+    with pytest.raises(Exception) as error:
+        security.get_current_admin(expired_token)
+
+    assert getattr(error.value, "status_code", None) == 401
+
 def test_security_configuration_rejects_unknown_environment(monkeypatch):
     import security
 
