@@ -1,5 +1,6 @@
 import pytest
 from datetime import date, timedelta
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -480,10 +481,10 @@ def test_expired_admin_token_is_rejected(monkeypatch):
         expires_delta=timedelta(seconds=-1),
     )
 
-    with pytest.raises(Exception) as error:
+    with pytest.raises(HTTPException) as error:
         security.get_current_admin(expired_token)
 
-    assert getattr(error.value, "status_code", None) == 401
+    assert error.value.status_code == 401
 
 def test_security_configuration_rejects_unknown_environment(monkeypatch):
     import security
