@@ -79,6 +79,28 @@ def test_budget_creation_normalizes_phone(client):
     assert response.status_code == 201
 
 
+
+def test_budget_creation_trims_name_and_description(client):
+    response = client.post(
+        "/api/orcamentos",
+        json=valid_budget(nome="  Maria da Silva  ", descricao="  Projeto residencial.  "),
+    )
+
+    assert response.status_code == 201
+    app.dependency_overrides[get_current_admin] = lambda: "admin"
+    detail = client.get(f"/api/orcamentos/{response.json()['id']}")
+    assert detail.json()["nome"] == "Maria da Silva"
+    assert detail.json()["descricao"] == "Projeto residencial."
+
+
+def test_budget_creation_rejects_whitespace_only_name(client):
+    response = client.post(
+        "/api/orcamentos",
+        json=valid_budget(nome="   "),
+    )
+
+    assert response.status_code == 422
+
 def test_budget_creation_rejects_invalid_phone(client):
     response = client.post(
         "/api/orcamentos",
