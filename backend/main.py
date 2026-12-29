@@ -125,16 +125,53 @@ app.add_middleware(SensitiveEndpointRateLimitMiddleware)
 
 # Allow a comma-separated allowlist for deployments with more than one
 # trusted frontend origin. Wildcards are intentionally not accepted.
+from urllib.parse import urlsplit
+
+
+def parse_allowed_origins(configured_origins: str, app_env: str) -> list[str]:
+    """Validate an explicit list of browser origins for the CORS allowlist."""
+    origins = [
+        origin.strip().rstrip("/")
+        for origin in configured_origins.split(",")
+        if origin.strip()
+    ]
+    if not origins:
+        raise RuntimeError("Configure FRONTEND_URL ou FRONTEND_URLS com origens explícitas.")
+
+    normalized = []
+    for origin in origins:
+        parsed = urlsplit(origin)
+        if (
+            "*" in origin
+            or parsed.scheme not in {"http", "https"}
+            or not parsed.netloc
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.path not in {"", "/"}
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise RuntimeError(
+                "Cada origem CORS deve conter apenas esquema e domínio, sem caminhos ou curingas."
+            )
+        if app_env in {"production", "prod"} and parsed.scheme != "https":
+            raise RuntimeError("As origens CORS de produção devem usar HTTPS.")
+        if app_env in {"production", "prod"} and parsed.hostname in {
+            "localhost", "127.0.0.1", "::1"
+        }:
+            raise RuntimeError("Origens locais não são permitidas na configuração CORS de produção.")
+        normalized.append(f"{parsed.scheme}://{parsed.netloc}")
+
+    return normalized
+
+
 configured_origins = os.getenv("FRONTEND_URLS") or os.getenv(
     "FRONTEND_URL", "http://localhost:5173"
 )
-allowed_origins = [
-    origin.strip().rstrip("/")
-    for origin in configured_origins.split(",")
-    if origin.strip()
-]
-if not allowed_origins or "*" in allowed_origins:
-    raise RuntimeError("Configure FRONTEND_URL ou FRONTEND_URLS com origens explícitas.")
+allowed_origins = parse_allowed_origins(
+    configured_origins,
+    os.getenv("APP_ENV", "development").strip().lower(),
+)
 
 app.add_middleware(
     CORSMiddleware,
