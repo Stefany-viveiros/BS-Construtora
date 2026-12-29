@@ -98,8 +98,8 @@ def create_access_token(
 def authenticate_admin(username: str, password: str) -> bool:
     configured_username = ADMIN_USERNAME or ""
     username_matches = bool(configured_username) and hmac.compare_digest(
-        username,
-        configured_username,
+        username.encode("utf-8"),
+        configured_username.encode("utf-8"),
     )
     configured_hash = ADMIN_PASSWORD_HASH if username_matches and ADMIN_PASSWORD_HASH else DUMMY_PASSWORD_HASH
     password_matches = verify_password(password, configured_hash)
