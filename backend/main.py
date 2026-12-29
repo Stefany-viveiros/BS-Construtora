@@ -10,15 +10,12 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from database import engine
 from database_migrations import migrate_schema
-from models import Base
 from routes.auth import router as auth_router
 from routes.orcamentos import router as orcamentos_router
 
 
 load_dotenv()
-Base.metadata.create_all(bind=engine)
 migrate_schema()
 
 app = FastAPI(
