@@ -623,3 +623,18 @@ def test_admin_username_match_verifies_configured_password_hash(monkeypatch):
 
     assert security.authenticate_admin("admin", "correct-password") is True
     assert verified_hashes == ["configured-hash"]
+
+
+
+def test_non_ascii_unknown_admin_username_is_rejected_without_error(monkeypatch):
+    import security
+
+    monkeypatch.setattr(security, "ADMIN_USERNAME", "admin")
+    monkeypatch.setattr(security, "ADMIN_PASSWORD_HASH", "configured-hash")
+    monkeypatch.setattr(
+        security,
+        "verify_password",
+        lambda password, hashed_password: False,
+    )
+
+    assert security.authenticate_admin("usuário-estranho", "senha") is False
