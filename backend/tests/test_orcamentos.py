@@ -452,6 +452,24 @@ def test_public_budget_submission_is_rate_limited(client):
     assert int(responses[5].headers["Retry-After"]) > 0
 
 
+
+def test_admin_login_is_rate_limited(client):
+    app.state.testing = False
+    try:
+        responses = [
+            client.post(
+                "/api/auth/login",
+                data={"username": "admin", "password": "invalid"},
+            )
+            for _ in range(6)
+        ]
+    finally:
+        app.state.testing = True
+
+    assert all(response.status_code == 401 for response in responses[:5])
+    assert responses[5].status_code == 429
+    assert int(responses[5].headers["Retry-After"]) > 0
+
 def test_security_configuration_rejects_unknown_environment(monkeypatch):
     import security
 
