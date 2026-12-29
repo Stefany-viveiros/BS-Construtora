@@ -1,3 +1,4 @@
+import hmac
 import os
 from datetime import datetime, timedelta, timezone
 
@@ -23,6 +24,8 @@ MIN_SECRET_KEY_LENGTH = 32
 
 password_hash = PasswordHash.recommended()
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
+# Equalize the password-hash work for unknown usernames and missing credentials.
+DUMMY_PASSWORD_HASH = password_hash.hash(os.urandom(32).hex())
 
 
 def validate_security_configuration() -> None:
@@ -93,11 +96,14 @@ def create_access_token(
 
 
 def authenticate_admin(username: str, password: str) -> bool:
-    if not ADMIN_USERNAME or not ADMIN_PASSWORD_HASH:
-        return False
-    if username != ADMIN_USERNAME:
-        return False
-    return verify_password(password, ADMIN_PASSWORD_HASH)
+    configured_username = ADMIN_USERNAME or ""
+    username_matches = bool(configured_username) and hmac.compare_digest(
+        username,
+        configured_username,
+    )
+    configured_hash = ADMIN_PASSWORD_HASH if username_matches and ADMIN_PASSWORD_HASH else DUMMY_PASSWORD_HASH
+    password_matches = verify_password(password, configured_hash)
+    return bool(username_matches and ADMIN_PASSWORD_HASH and password_matches)
 
 
 def get_current_admin(token: str = Depends(oauth2_scheme)) -> str:
