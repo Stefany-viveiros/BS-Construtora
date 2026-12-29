@@ -286,6 +286,21 @@ function AdminApp() {
     }
   }
 
+  useEffect(() => {
+    if (!detailLoading && !selectedBudget && !detailError) return undefined;
+
+    const handleDialogKeyDown = (event) => {
+      if (event.key === 'Escape' && !deletingBudget && !editSaving && !statusSaving) {
+        setSelectedBudget(null);
+        setDetailError('');
+        setEditingBudget(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleDialogKeyDown);
+    return () => window.removeEventListener('keydown', handleDialogKeyDown);
+  }, [detailLoading, selectedBudget, detailError, deletingBudget, editSaving, statusSaving]);
+
   if (!token) {
     return (
       <main className="admin-login-page">
