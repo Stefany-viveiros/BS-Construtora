@@ -7,7 +7,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from database import Base, get_db
-from main import app
+from main import app, parse_allowed_origins
 from security import get_current_admin
 
 
@@ -58,6 +58,36 @@ def valid_budget(**overrides):
     }
     payload.update(overrides)
     return payload
+
+
+def test_cors_origin_parser_accepts_explicit_https_origins_in_production():
+    assert parse_allowed_origins(
+        "https://bsconstrutora.com.br/, https://www.bsconstrutora.com.br",
+        "production",
+    ) == [
+        "https://bsconstrutora.com.br",
+        "https://www.bsconstrutora.com.br",
+    ]
+
+
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "*",
+        "https://*.example.com",
+        "https://example.com/admin",
+        "https://user:password@example.com",
+        "http://example.com",
+    ],
+)
+def test_cors_origin_parser_rejects_unsafe_production_origins(origin):
+    with pytest.raises(RuntimeError):
+        parse_allowed_origins(origin, "production")
+
+
+def test_cors_origin_parser_rejects_empty_allowlist():
+    with pytest.raises(RuntimeError, match="origens explícitas"):
+        parse_allowed_origins(" , ", "development")
 
 
 def test_admin_listing_rejects_overlong_project_type_filter(client):
