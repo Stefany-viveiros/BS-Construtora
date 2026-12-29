@@ -25,7 +25,7 @@ class StatusOrcamento(str, Enum):
 class OrcamentoCreate(BaseModel):
     nome: str = Field(..., min_length=3, max_length=150, description="Nome completo do cliente")
     telefone: str = Field(..., min_length=10, max_length=15, description="Telefone para contato")
-    email: EmailStr | None = Field(default=None, description="E-mail do cliente")
+    email: EmailStr | None = Field(default=None, max_length=150, description="E-mail do cliente")
     tipo: TipoProjeto
     cidade: str | None = Field(default=None, min_length=2, max_length=100)
     descricao: str | None = Field(default=None, max_length=1000)
