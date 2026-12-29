@@ -61,15 +61,28 @@ function AdminApp() {
   const [deletingBudget, setDeletingBudget] = useState(false);
   const dialogRef = useRef(null);
   const dialogOpenerRef = useRef(null);
+  const detailRequestIdRef = useRef(0);
   const isDialogOpen = Boolean(detailLoading || selectedBudget || detailError);
 
+  function closeBudgetDetails() {
+    detailRequestIdRef.current += 1;
+    setSelectedBudget(null);
+    setBudgetHistory([]);
+    setDetailLoading(false);
+    setDetailError('');
+    setEditingBudget(false);
+  }
+
   const logout = useCallback(() => {
+    detailRequestIdRef.current += 1;
     sessionStorage.removeItem(TOKEN_KEY);
     setToken('');
     setBudgets([]);
     setTotal(0);
     setSelectedBudget(null);
     setBudgetHistory([]);
+    setDetailLoading(false);
+    setDetailError('');
     setEditingBudget(false);
     setPassword('');
     setAppliedSearch('');
@@ -159,6 +172,7 @@ function AdminApp() {
   }
 
   async function openBudgetDetails(id) {
+    const requestId = ++detailRequestIdRef.current;
     dialogOpenerRef.current = document.activeElement;
     setSelectedBudget(null);
     setBudgetHistory([]);
@@ -170,6 +184,7 @@ function AdminApp() {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await readResponse(response);
+      if (requestId !== detailRequestIdRef.current) return;
       setSelectedBudget(data);
       setEditForm({ nome: data.nome || '', telefone: data.telefone || '', email: data.email || '', tipo: data.tipo || 'Residencial', cidade: data.cidade || '', descricao: data.descricao || '' });
       setEditingBudget(false);
@@ -178,8 +193,10 @@ function AdminApp() {
         headers: { Authorization: `Bearer ${token}` },
       });
       const historyData = await readResponse(historyResponse);
+      if (requestId !== detailRequestIdRef.current) return;
       setBudgetHistory(Array.isArray(historyData) ? historyData : []);
     } catch (err) {
+      if (requestId !== detailRequestIdRef.current) return;
       if (err.status === 401) {
         logout();
         setError('Sua sessão expirou. Entre novamente.');
@@ -187,7 +204,7 @@ function AdminApp() {
         setDetailError(err.message || 'Não foi possível carregar os detalhes.');
       }
     } finally {
-      setDetailLoading(false);
+      if (requestId === detailRequestIdRef.current) setDetailLoading(false);
     }
   }
 
@@ -203,9 +220,7 @@ function AdminApp() {
         headers: { Authorization: `Bearer ${token}` },
       });
       await readResponse(response);
-      setSelectedBudget(null);
-      setBudgetHistory([]);
-      setEditingBudget(false);
+      closeBudgetDetails();
       await loadBudgets();
     } catch (err) {
       if (err.status === 401) {
@@ -313,9 +328,7 @@ function AdminApp() {
 
     const handleDialogKeyDown = (event) => {
       if (event.key === 'Escape' && !deletingBudget && !editSaving && !statusSaving) {
-        setSelectedBudget(null);
-        setDetailError('');
-        setEditingBudget(false);
+        closeBudgetDetails();
         return;
       }
 
@@ -395,14 +408,13 @@ function AdminApp() {
       {(detailLoading || selectedBudget || detailError) && (
         <div className="admin-modal-backdrop" onMouseDown={(event) => {
           if (event.target === event.currentTarget) {
-            setSelectedBudget(null);
-            setDetailError('');
+            closeBudgetDetails();
           }
         }}>
           <section ref={dialogRef} className="admin-detail-modal" role="dialog" aria-modal="true" aria-labelledby="admin-detail-title" tabIndex="-1">
             <div className="admin-detail-heading">
               <div><span className="admin-eyebrow">SOLICITAÇÃO RECEBIDA</span><h2 id="admin-detail-title">Detalhes do orçamento</h2></div>
-              <button className="admin-modal-close" onClick={() => { setSelectedBudget(null); setDetailError(''); }} aria-label="Fechar detalhes"><X size={20} /></button>
+              <button className="admin-modal-close" onClick={closeBudgetDetails} aria-label="Fechar detalhes"><X size={20} /></button>
             </div>
             {detailLoading && <p className="admin-empty" role="status">Carregando detalhes...</p>}
             {detailError && <p className="admin-alert" role="alert">{detailError}</p>}
@@ -453,7 +465,7 @@ function AdminApp() {
                 </section>
                 </>
                 )}
-                <button className="admin-detail-back" onClick={() => setSelectedBudget(null)}><ChevronLeft size={16} /> Voltar à listagem</button>
+                <button className="admin-detail-back" onClick={closeBudgetDetails}><ChevronLeft size={16} /> Voltar à listagem</button>
               </div>
             )}
           </section>
