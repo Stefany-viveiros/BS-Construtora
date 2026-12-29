@@ -1128,7 +1128,6 @@ function App() {
                     onChange={handleChange}
                     placeholder="voce@email.com"
                     autoComplete="email"
-                    required
                   />
                 </label>
               </div>
