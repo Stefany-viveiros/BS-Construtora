@@ -240,7 +240,7 @@ O workflow é acionado em pushes para `main` e branches `feat/**`, além de pull
 
 - Segredos devem existir somente em variáveis de ambiente ou no gerenciador de secrets do ambiente de execução.
 - Não versione arquivos `.env`, senhas, tokens ou chaves privadas.
-- Configure `FRONTEND_URL` ou `FRONTEND_URLS` (lista separada por vírgulas) somente com as origens autorizadas do frontend; curingas são rejeitados.
+- Configure `FRONTEND_URL` ou `FRONTEND_URLS` (lista separada por vírgulas) somente com as origens autorizadas do frontend, no formato `https://dominio.com`, sem caminhos, credenciais ou curingas. Em produção, a API rejeita origens HTTP e endereços locais.
 - Em produção, defina `APP_ENV=production`. A API exige uma `SECRET_KEY` forte (mínimo de 32 bytes) e um `ADMIN_PASSWORD_HASH` Argon2 configurado.
 - A API adiciona cabeçalhos básicos de proteção (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` e `Cache-Control: no-store`). O servidor de hospedagem também deve configurar HTTPS, HSTS e uma política CSP adequada ao frontend.
 - Utilize HTTPS e uma chave JWT forte e exclusiva fora do ambiente local.
