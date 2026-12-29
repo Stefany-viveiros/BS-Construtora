@@ -158,11 +158,12 @@ def health():
 def servicos():
     return {
         "items": [
-            "Construção residencial",
-            "Reformas",
-            "Clínicas odontológicas",
-            "Obras comerciais",
-            "Transformação de espaços",
+            "Construção Residencial",
+            "Obras Comerciais",
+            "Reformas em Geral",
+            "Pisos e Revestimentos",
+            "Instalações Elétricas",
+            "Pintura e Acabamento",
         ]
     }
 
