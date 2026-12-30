@@ -301,8 +301,20 @@ def test_admin_can_delete_budget(client):
 
     detail = client.get(f"/api/orcamentos/{created['id']}")
     history = client.get(f"/api/orcamentos/{created['id']}/historico")
+    audit = client.get("/api/orcamentos/auditoria")
     assert detail.status_code == 404
     assert history.status_code == 404
+    assert audit.status_code == 200
+    assert len(audit.json()) == 1
+    assert audit.json()[0]["orcamento_id"] == created["id"]
+    assert audit.json()[0]["acao"] == "exclusao"
+    assert audit.json()[0]["alterado_por"] == "admin"
+
+
+def test_budget_audit_endpoint_requires_authentication(client):
+    response = client.get("/api/orcamentos/auditoria")
+
+    assert response.status_code == 401
 
 
 def test_missing_budget_returns_not_found_for_admin(client):
