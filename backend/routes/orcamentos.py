@@ -5,8 +5,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import HistoricoOrcamento, Orcamento
+from models import AuditoriaOrcamento, HistoricoOrcamento, Orcamento
 from schemas import (
+    AuditoriaOrcamentoResponse,
     HistoricoOrcamentoResponse,
     OrcamentoCreate,
     OrcamentoCreateResponse,
@@ -141,6 +142,29 @@ def atualizar_status(
         )
 
 
+@router.get("/auditoria", response_model=list[AuditoriaOrcamentoResponse])
+def listar_auditoria(
+    page: int = Query(1, ge=1),
+    limit: int = Query(50, ge=1, le=100),
+    db: Session = Depends(get_db),
+    admin: str = Depends(get_current_admin),
+):
+    """List minimal audit events, including events for deleted budget records."""
+    try:
+        return (
+            db.query(AuditoriaOrcamento)
+            .order_by(AuditoriaOrcamento.created_at.desc(), AuditoriaOrcamento.id.desc())
+            .offset((page - 1) * limit)
+            .limit(limit)
+            .all()
+        )
+    except SQLAlchemyError:
+        raise HTTPException(
+            status_code=500,
+            detail="Não foi possível consultar a auditoria.",
+        )
+
+
 @router.get("/{orcamento_id}", response_model=OrcamentoResponse)
 def buscar_orcamento(
     orcamento_id: int,
@@ -187,8 +211,15 @@ def excluir_orcamento(
         orcamento = db.query(Orcamento).filter(Orcamento.id == orcamento_id).first()
         if not orcamento:
             raise HTTPException(status_code=404, detail="Orçamento não encontrado.")
-        # Remove os eventos associados antes do registro principal para manter
-        # integridade também em bancos SQLite sem foreign_keys habilitado.
+        # Keep a minimal independent audit event without retaining client PII.
+        db.add(AuditoriaOrcamento(
+            orcamento_id=orcamento_id,
+            acao="exclusao",
+            descricao="Solicitação excluída pelo painel administrativo.",
+            alterado_por=admin,
+        ))
+        # Remove status history tied to the deleted budget. The independent
+        # audit event above survives and records who performed the deletion.
         db.query(HistoricoOrcamento).filter(
             HistoricoOrcamento.orcamento_id == orcamento_id
         ).delete(synchronize_session=False)
