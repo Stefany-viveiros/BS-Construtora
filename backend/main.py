@@ -18,10 +18,22 @@ from routes.orcamentos import router as orcamentos_router
 load_dotenv()
 migrate_schema()
 
+APP_ENV = os.getenv("APP_ENV", "development").strip().lower()
+
+
+def api_documentation_enabled(app_env: str) -> bool:
+    """Keep interactive API documentation out of public production deployments."""
+    return app_env not in {"production", "prod"}
+
+
+docs_enabled = api_documentation_enabled(APP_ENV)
 app = FastAPI(
     title="BS Construtora API",
     version="1.1.0",
     description="API REST do site institucional da BS Construtora",
+    docs_url="/docs" if docs_enabled else None,
+    redoc_url="/redoc" if docs_enabled else None,
+    openapi_url="/openapi.json" if docs_enabled else None,
 )
 
 
@@ -38,6 +50,11 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             "camera=(), microphone=(), geolocation=()",
         )
         response.headers.setdefault("Cache-Control", "no-store")
+        if APP_ENV in {"production", "prod"}:
+            response.headers.setdefault(
+                "Strict-Transport-Security",
+                "max-age=31536000; includeSubDomains",
+            )
         return response
 
 
@@ -178,7 +195,7 @@ configured_origins = os.getenv("FRONTEND_URLS") or os.getenv(
 )
 allowed_origins = parse_allowed_origins(
     configured_origins,
-    os.getenv("APP_ENV", "development").strip().lower(),
+    APP_ENV,
 )
 
 app.add_middleware(
