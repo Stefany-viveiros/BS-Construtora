@@ -242,7 +242,7 @@ O workflow é acionado em pushes para `main` e branches `feat/**`, além de pull
 - Não versione arquivos `.env`, senhas, tokens ou chaves privadas.
 - Configure `FRONTEND_URL` ou `FRONTEND_URLS` (lista separada por vírgulas) somente com as origens autorizadas do frontend, no formato `https://dominio.com`, sem caminhos, credenciais ou curingas. Em produção, a API rejeita origens HTTP e endereços locais.
 - Em produção, defina `APP_ENV=production`. A API exige uma `SECRET_KEY` forte (mínimo de 32 bytes) e um `ADMIN_PASSWORD_HASH` Argon2 configurado.
-- A API adiciona cabeçalhos básicos de proteção (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` e `Cache-Control: no-store`). O servidor de hospedagem também deve configurar HTTPS, HSTS e uma política CSP adequada ao frontend.
+- A API adiciona cabeçalhos básicos de proteção (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` e `Cache-Control: no-store`). Em `APP_ENV=production`, também envia HSTS (`Strict-Transport-Security`) e desativa Swagger, ReDoc e o endpoint OpenAPI públicos. O servidor de hospedagem ainda deve configurar HTTPS e uma política CSP adequada ao frontend.
 - Utilize HTTPS e uma chave JWT forte e exclusiva fora do ambiente local.
 - O SQLite é a configuração padrão para desenvolvimento. Antes de operar em produção, avalie um banco gerenciado e persistente.
 - O limitador atual protege o formulário público (5 envios/minuto por IP) e o login (5 tentativas/15 minutos por IP) em cada processo da API. É uma proteção inicial em memória; em produção com múltiplas instâncias, substitua por um limitador compartilhado (por exemplo, Redis) e configure proxy confiável antes de usar IP encaminhado.
