@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 
 import './styles.css';
+import AdminApp from './AdminApp.jsx';
 
 // ==========================================
 // CONFIGURAÇÕES
@@ -30,8 +31,7 @@ import './styles.css';
 const API_URL =
   import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
-const WHATSAPP_NUMBER =
-  import.meta.env.VITE_WHATSAPP_NUMBER || '5511999999999';
+const WHATSAPP_NUMBER = (import.meta.env.VITE_WHATSAPP_NUMBER || '').replace(/\D/g, '');
 
 // ==========================================
 // OPÇÕES DO FORMULÁRIO
@@ -146,40 +146,40 @@ const projects = [
   {
     title: 'Construção Residencial',
     category: 'Residencial',
-    location: 'São Paulo, SP',
+    location: 'Referência visual',
     image:
       'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=85',
   },
   {
-    title: 'Reforma Residencial',
+    title: 'Referência de reforma',
     category: 'Reforma',
-    location: 'São Paulo, SP',
+    location: 'Referência visual',
     image:
       'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1400&q=85',
   },
   {
-    title: 'Obra Comercial',
+    title: 'Referência comercial',
     category: 'Comercial',
     location: 'São Paulo, SP',
     image:
       'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1400&q=85',
   },
   {
-    title: 'Acabamento e Revestimento',
+    title: 'Referência de acabamento',
     category: 'Acabamento',
     location: 'São Paulo, SP',
     image:
       'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1400&q=85',
   },
   {
-    title: 'Construção de Alto Padrão',
+    title: 'Referência de arquitetura',
     category: 'Residencial',
     location: 'São Paulo, SP',
     image:
       'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1400&q=85',
   },
   {
-    title: 'Reforma Comercial',
+    title: 'Referência de espaço corporativo',
     category: 'Comercial',
     location: 'São Paulo, SP',
     image:
@@ -193,19 +193,9 @@ const projects = [
 
 const testimonials = [
   {
-    name: 'Cliente Residencial',
+    name: 'Espaço reservado para clientes reais',
     text:
-      'A equipe acompanhou o trabalho com muito cuidado e atenção aos detalhes. O resultado ficou exatamente como esperávamos.',
-  },
-  {
-    name: 'Cliente Comercial',
-    text:
-      'O serviço foi realizado com organização, responsabilidade e qualidade. Tivemos todo o suporte durante a obra.',
-  },
-  {
-    name: 'Cliente de Reforma',
-    text:
-      'Desde o início fomos bem atendidos. A equipe entendeu o que precisávamos e entregou um ótimo resultado.',
+      'Os depoimentos serão publicados aqui após a conclusão dos serviços e com autorização dos clientes.',
   },
 ];
 
@@ -384,7 +374,7 @@ function App() {
 
     const payload = {
       nome,
-      email,
+      email: email || null,
       telefone: form.telefone,
       cidade: cidadeFinal,
       tipo: form.tipo,
@@ -415,11 +405,14 @@ function App() {
       }
 
       if (!response.ok) {
-        console.error('Erro da API:', data);
+        const apiMessage = typeof data?.detail === 'string'
+          ? data.detail
+          : Array.isArray(data?.detail)
+            ? data.detail.map((item) => item?.msg).filter(Boolean).join(' ')
+            : '';
 
         throw new Error(
-          data?.detail?.[0]?.msg ||
-            'Não foi possível enviar sua solicitação.'
+          apiMessage || 'Não foi possível enviar sua solicitação.'
         );
       }
 
@@ -436,9 +429,7 @@ function App() {
         tipo: '',
         descricao: '',
       });
-    } catch (error) {
-      console.error('Erro ao enviar orçamento:', error);
-
+    } catch {
       setStatus(
         'Não foi possível enviar agora. Entre em contato pelo WhatsApp.'
       );
@@ -469,6 +460,7 @@ function App() {
           </a>
 
           <nav
+            id="primary-navigation"
             className={`nav ${
               menuOpen ? 'nav-open' : ''
             }`}
@@ -499,6 +491,8 @@ function App() {
             aria-label={
               menuOpen ? 'Fechar menu' : 'Abrir menu'
             }
+            aria-expanded={menuOpen}
+            aria-controls="primary-navigation"
           >
             {menuOpen ? (
               <X size={25} />
@@ -555,23 +549,23 @@ function App() {
           <div className="hero-bottom">
             <div className="container hero-bottom-inner">
               <div>
-                <strong>+30</strong>
-                <span>anos de experiência</span>
+                <strong>Construção</strong>
+                <span>residencial e comercial</span>
               </div>
 
               <div>
-                <strong>+100</strong>
-                <span>projetos realizados</span>
+                <strong>Reformas</strong>
+                <span>adequação e renovação</span>
               </div>
 
               <div>
-                <strong>+50</strong>
-                <span>clientes atendidos</span>
+                <strong>Acabamentos</strong>
+                <span>atenção aos detalhes</span>
               </div>
 
               <div>
-                <strong>100%</strong>
-                <span>comprometimento</span>
+                <strong>Compromisso</strong>
+                <span>em cada etapa</span>
               </div>
             </div>
           </div>
@@ -649,6 +643,8 @@ function App() {
               <img
                 src="https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1400&q=85"
                 alt="Construção civil"
+                loading="lazy"
+                decoding="async"
               />
 
               <div className="company-badge">
@@ -738,7 +734,7 @@ function App() {
             <div className="projects-top">
               <div className="section-heading">
                 <span className="eyebrow">
-                  PORTFÓLIO
+                  REFERÊNCIAS VISUAIS
                 </span>
 
                 <h2>
@@ -758,17 +754,23 @@ function App() {
                 ].map((item) => (
                   <button
                     key={item}
+                    type="button"
                     className={
                       filter === item
                         ? 'active'
                         : ''
                     }
+                    aria-pressed={filter === item}
                     onClick={() => setFilter(item)}
                   >
                     {item}
                   </button>
                 ))}
               </div>
+              <p className="projects-disclaimer">
+                As imagens desta seção são referências visuais ilustrativas e não representam,
+                necessariamente, obras executadas pela BS Construtora.
+              </p>
             </div>
 
             <div className="projects-grid">
@@ -780,6 +782,8 @@ function App() {
                   <img
                     src={project.image}
                     alt={project.title}
+                    loading="lazy"
+                    decoding="async"
                   />
 
                   <div className="project-overlay">
@@ -813,11 +817,11 @@ function App() {
           <div className="container">
             <div className="comparison-heading">
               <span className="eyebrow">
-                TRANSFORMAÇÃO
+                IMAGENS ILUSTRATIVAS
               </span>
 
               <h2>
-                Antes e depois.
+                Referências de ambientes.
                 <br />
                 <em>Uma nova perspectiva.</em>
               </h2>
@@ -826,7 +830,7 @@ function App() {
             <div className="comparison">
               <img
                 src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1600&q=85"
-                alt="Ambiente depois da reforma"
+                alt="Referência visual de ambiente contemporâneo"
               />
 
               <div
@@ -837,7 +841,7 @@ function App() {
               >
                 <img
                   src="https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1600&q=85"
-                  alt="Ambiente antes da reforma"
+                  alt="Outra referência visual de ambiente"
                 />
               </div>
 
@@ -964,40 +968,21 @@ function App() {
           <div className="container">
             <div className="section-heading centered">
               <span className="eyebrow">
-                DEPOIMENTOS
+                RELACIONAMENTO
               </span>
 
               <h2>
-                O que nossos
+                Nosso compromisso
                 <br />
-                clientes <em>dizem.</em>
+                com cada <em>cliente.</em>
               </h2>
             </div>
 
-            <div className="testimonials-grid">
-              {testimonials.map((testimonial) => (
-                <article
-                  className="testimonial"
-                  key={testimonial.name}
-                >
-                  <div className="testimonial-quote">
-                    “
-                  </div>
-
-                  <p>
-                    {testimonial.text}
-                  </p>
-
-                  <div className="testimonial-author">
-                    <span></span>
-
-                    <strong>
-                      {testimonial.name}
-                    </strong>
-                  </div>
-                </article>
-              ))}
-            </div>
+            <p className="testimonials-note">
+              A BS valoriza relações transparentes e experiências reais.
+              Depoimentos de clientes serão publicados somente com autorização,
+              após a realização dos serviços.
+            </p>
           </div>
         </section>
 
@@ -1150,7 +1135,6 @@ function App() {
                     onChange={handleChange}
                     placeholder="voce@email.com"
                     autoComplete="email"
-                    required
                   />
                 </label>
               </div>
@@ -1364,7 +1348,7 @@ function App() {
                   <Phone size={19} />
 
                   <span>
-                    [TELEFONE / WHATSAPP]
+                    Solicite contato pelo formulário de orçamento.
                   </span>
                 </div>
 
@@ -1372,7 +1356,7 @@ function App() {
                   <Mail size={19} />
 
                   <span>
-                    [E-MAIL]
+                    Retornaremos pelo canal informado na solicitação.
                   </span>
                 </div>
 
@@ -1380,20 +1364,22 @@ function App() {
                   <MapPin size={19} />
 
                   <span>
-                    [CIDADE / REGIÃO DE ATENDIMENTO]
+                    Consulte a disponibilidade para sua região.
                   </span>
                 </div>
               </div>
 
-              <a
-                className="contact-whatsapp"
-                href={`https://wa.me/${WHATSAPP_NUMBER}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <MessageCircle size={18} />
-                Falar com a BS
-              </a>
+              {WHATSAPP_NUMBER && (
+                <a
+                  className="contact-whatsapp"
+                  href={`https://wa.me/${WHATSAPP_NUMBER}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <MessageCircle size={18} />
+                  Falar com a BS
+                </a>
+              )}
             </aside>
 
           </div>
@@ -1457,15 +1443,17 @@ function App() {
           WHATSAPP FLUTUANTE
           ========================================== */}
 
-      <a
-        className="whatsapp-button"
-        href={`https://wa.me/${WHATSAPP_NUMBER}`}
-        target="_blank"
-        rel="noreferrer"
-        aria-label="Falar pelo WhatsApp"
-      >
-        <MessageCircle size={26} />
-      </a>
+      {WHATSAPP_NUMBER && (
+        <a
+          className="whatsapp-button"
+          href={`https://wa.me/${WHATSAPP_NUMBER}`}
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Falar pelo WhatsApp"
+        >
+          <MessageCircle size={26} />
+        </a>
+      )}
     </div>
   );
 }
@@ -1474,8 +1462,12 @@ function App() {
 // INICIALIZAÇÃO
 // ==========================================
 
+const RootApp = window.location.pathname.startsWith('/admin')
+  ? AdminApp
+  : App;
+
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <App />
+    <RootApp />
   </React.StrictMode>
 );

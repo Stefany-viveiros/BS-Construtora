@@ -1,549 +1,282 @@
 # BS Construtora
 
-Site institucional premium e responsivo desenvolvido para a **BS Construtora**, empresa especializada em construção civil, reformas, acabamentos e serviços relacionados.
+Aplicação web institucional para apresentação de serviços e recebimento de solicitações de orçamento, acompanhada de uma API REST e de um painel administrativo para gestão inicial dos atendimentos.
 
-O projeto foi pensado para oferecer uma experiência moderna, sofisticada e profissional, funcionando como a porta de entrada para futuros recursos de atendimento, orçamento, gestão de obras e relacionamento com clientes.
+[![CI](https://github.com/Stefany-viveiros/BS-Construtora/actions/workflows/ci.yml/badge.svg)](https://github.com/Stefany-viveiros/BS-Construtora/actions/workflows/ci.yml)
+![React](https://img.shields.io/badge/React-Frontend-149eca)
+![Python](https://img.shields.io/badge/Python-Backend-3776ab)
+![FastAPI](https://img.shields.io/badge/FastAPI-API-009688)
+![License](https://img.shields.io/badge/License-A definir-lightgrey)
 
----
+> **Status do projeto:** em desenvolvimento. O fluxo de solicitação de orçamento, a API, a autenticação administrativa e os recursos iniciais de acompanhamento estão implementados na branch de desenvolvimento. Deploy e preparação completa para produção ainda não fazem parte da entrega concluída.
 
-## 🏗️ Sobre o projeto
+## Sobre o projeto
 
-A BS Construtora atua em serviços de construção civil, incluindo obras residenciais e comerciais, reformas em geral, pisos e revestimentos, instalações elétricas, pintura e acabamentos.
+O BS Construtora reúne a presença institucional da empresa e um fluxo digital para centralizar solicitações de orçamento. O visitante pode conhecer os serviços e enviar os dados iniciais do projeto. A equipe administrativa pode acessar as solicitações em uma área restrita, consultar detalhes, atualizar o andamento e acompanhar o histórico de status.
 
-O site foi desenvolvido com foco em:
+O projeto está organizado em duas aplicações integradas:
 
-* Apresentação profissional da empresa
-* Experiência moderna e responsiva
-* Divulgação dos serviços
-* Apresentação de projetos
-* Solicitação de orçamento
-* Contato direto com a empresa
-* Estrutura preparada para futuras funcionalidades de gestão
+- **Frontend:** interface web desenvolvida com React e Vite.
+- **Backend:** API REST desenvolvida com FastAPI, responsável pela validação, persistência e autenticação.
 
-A proposta visual utiliza uma identidade sofisticada baseada principalmente em tons de verde profundo, verde oliva, creme e detalhes dourados.
-
----
-
-## ✨ Funcionalidades atuais
+## Funcionalidades
 
 ### Site institucional
+- Apresentação de serviços e informações institucionais.
+- Formulário para envio de solicitações de orçamento.
+- Integração com a API para registrar os dados enviados.
+- Atalho de contato por WhatsApp configurável por variável de ambiente.
 
-* Hero section com chamada principal
-* Apresentação da empresa
-* Seção de serviços
-* Portfólio/projetos
-* Filtros de projetos por categoria
-* Comparação de antes e depois
-* Diferenciais da empresa
-* Depoimentos
-* Seção de chamada para orçamento
-* Formulário de contato/orçamento
-* Informações de contato
-* Botão flutuante de WhatsApp
-* Layout totalmente responsivo
+### Painel administrativo
+- Autenticação administrativa com token JWT.
+- Limitação temporária de tentativas no formulário público e no login administrativo.
+- Listagem paginada de solicitações.
+- Busca por nome e filtros por tipo de projeto, cidade e status.
+- Consulta detalhada e edição dos dados de cada solicitação.
+- Atualização do status do atendimento.
+- Histórico de alterações de status com data, responsável e observação.
+- Registro independente e mínimo de exclusões administrativas, sem copiar dados pessoais do cliente.
 
-### Serviços apresentados
+### Fluxo de atendimento
 
-* Construção Residencial
-* Obras Comerciais
-* Reformas em Geral
-* Pisos e Revestimentos
-* Instalações Elétricas
-* Pintura e Acabamento
+Os status disponíveis para uma solicitação são:
 
----
+| Status | Descrição |
+|---|---|
+| Recebido | Solicitação registrada pelo site. |
+| Em análise | Informações em avaliação pela equipe. |
+| Em negociação | Atendimento em fase de alinhamento com o cliente. |
+| Aprovado | Proposta aprovada. |
+| Concluído | Atendimento finalizado. |
+| Cancelado | Solicitação encerrada sem continuidade. |
 
-## 🎨 Identidade visual
+Cada mudança de status gera um registro no histórico. A criação de uma solicitação também registra o recebimento inicial pelo sistema.
 
-A identidade visual foi desenvolvida para fugir do padrão visual genérico de empresas de construção.
+## Tecnologias
 
-### Paleta principal
+| Camada | Tecnologias |
+|---|---|
+| Interface | React, Vite, JavaScript e CSS |
+| Ícones | Lucide React |
+| API | Python e FastAPI |
+| Validação de dados | Pydantic |
+| Persistência | SQLAlchemy e SQLite (ambiente local padrão) |
+| Autenticação | JWT e hash de senha Argon2 |
+| Qualidade | Pytest e GitHub Actions |
 
-| Cor            | Utilização                                   |
-| -------------- | -------------------------------------------- |
-| Verde profundo | Identidade principal e áreas de destaque     |
-| Verde escuro   | Cabeçalho, rodapé e elementos institucionais |
-| Verde oliva    | Elementos secundários                        |
-| Creme          | Fundo das seções                             |
-| Branco         | Textos e contraste                           |
-| Dourado        | Detalhes, destaques e chamadas               |
+## Arquitetura e estrutura
 
-A combinação foi escolhida para transmitir uma percepção de:
-
-**sofisticação • confiança • qualidade • profissionalismo**
-
----
-
-## 🛠️ Tecnologias utilizadas
-
-### Front-end
-
-* React
-* Vite
-* JavaScript
-* CSS
-* Lucide React
-
-### Estrutura planejada
-
-O projeto foi desenvolvido inicialmente como uma aplicação front-end, mas sua arquitetura está sendo preparada para receber um backend e funcionalidades de gestão.
-
----
-
-## 📁 Estrutura do projeto
+O frontend consome a API por HTTP. A API valida os dados recebidos, aplica as regras de acesso e persiste as informações no banco de dados.
 
 ```text
-bs-construtora/
-│
-├── public/
-│   └── ...
-│
-├── src/
-│   ├── main.jsx
-│   ├── styles.css
-│   └── ...
-│
-├── .env
-├── .gitignore
-├── index.html
+BS-Construtora/
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+├── backend/
+│   ├── routes/
+│   │   ├── auth.py
+│   │   └── orcamentos.py
+│   ├── tests/
+│   ├── database.py
+│   ├── database_migrations.py
+│   ├── main.py
+│   ├── models.py
+│   ├── schemas.py
+│   ├── security.py
+│   └── requirements*.txt
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── AdminApp.jsx
+│   │   ├── admin.css
+│   │   ├── main.jsx
+│   │   └── styles.css
+│   ├── .env.example
+│   └── package.json
 ├── package.json
-├── package-lock.json
 └── README.md
 ```
 
-A estrutura pode ser ampliada conforme novas funcionalidades forem implementadas.
+## Executar localmente
 
----
+### Requisitos
 
-# 🚀 Como executar o projeto
+- Git
+- Node.js 22
+- npm
+- Python 3.12 ou superior
 
-## 1. Pré-requisitos
-
-Antes de começar, é necessário ter instalado:
-
-* Node.js
-* npm
-* Git
-
-Para verificar se o Node.js está instalado:
+### 1. Obter o código e instalar dependências do frontend
 
 ```bash
-node -v
+git clone https://github.com/Stefany-viveiros/BS-Construtora.git
+cd BS-Construtora
+npm ci
 ```
 
-Para verificar o npm:
-
-```bash
-npm -v
-```
-
-Para verificar o Git:
-
-```bash
-git --version
-```
-
----
-
-## 2. Clonar o repositório
-
-Clone o projeto:
-
-```bash
-git clone URL_DO_REPOSITORIO
-```
-
-Depois entre na pasta:
-
-```bash
-cd bs-construtora
-```
-
-> Substitua `URL_DO_REPOSITORIO` pela URL do repositório da BS Construtora no GitHub.
-
----
-
-## 3. Instalar as dependências
-
-Dentro da pasta do projeto, execute:
-
-```bash
-npm install
-```
-
-Esse comando instala todas as dependências necessárias definidas no `package.json`.
-
----
-
-## 4. Configurar as variáveis de ambiente
-
-O projeto utiliza variáveis de ambiente para informações que não devem ficar diretamente no código.
-
-Crie um arquivo:
-
-```text
-.env
-```
-
-Na raiz do projeto.
-
-Exemplo:
+Crie o arquivo `frontend/.env` usando `frontend/.env.example` como referência:
 
 ```env
 VITE_API_URL=http://localhost:8000
-VITE_WHATSAPP_NUMBER=5511999999999
+VITE_WHATSAPP_NUMBER=
 ```
 
-### VITE_API_URL
+`VITE_WHATSAPP_NUMBER` é opcional. Quando configurado, informe o número real com DDI e DDD, somente dígitos.
 
-Define o endereço da API que será utilizada pelo front-end.
+### 2. Configurar o backend
 
-Durante o desenvolvimento local:
+Em outro terminal, na raiz do repositório:
+
+```bash
+cd backend
+python -m venv .venv
+```
+
+Ative o ambiente virtual.
+
+**Windows PowerShell**
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+**Linux, macOS ou Git Bash**
+```bash
+source .venv/bin/activate
+```
+
+Instale as dependências:
+
+```bash
+pip install -r requirements-dev.txt
+```
+
+Crie `backend/.env` com base em `backend/.env.example`:
 
 ```env
-VITE_API_URL=http://localhost:8000
+APP_ENV=development
+PORT=8000
+FRONTEND_URL=http://localhost:5173
+# FRONTEND_URLS=https://seu-dominio.com,https://www.seu-dominio.com
+DATABASE_URL=sqlite:///./data/construtora.db
+SECRET_KEY=SUBSTITUA_POR_UMA_CHAVE_ALEATORIA_FORTE
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD_HASH=SUBSTITUA_PELO_HASH_ARGON2_DA_SENHA
 ```
 
-Quando o backend estiver hospedado, esse endereço deverá ser substituído pela URL da API em produção.
+Gere uma chave secreta e um hash Argon2 para uso local:
 
-### VITE_WHATSAPP_NUMBER
-
-Número utilizado pelo botão de WhatsApp.
-
-O número deve ser informado no formato internacional, sem espaços, parênteses ou caracteres especiais.
-
-Exemplo:
-
-```env
-VITE_WHATSAPP_NUMBER=5511999999999
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+python -c "from pwdlib import PasswordHash; print(PasswordHash.recommended().hash('SUA_SENHA'))"
 ```
 
-> Não coloque informações sensíveis diretamente no código-fonte ou publique chaves privadas no GitHub.
+Substitua os valores de exemplo no arquivo `.env`. Não utilize a senha em texto puro em `ADMIN_PASSWORD_HASH`.
 
----
+Inicie a API a partir da pasta `backend/`:
 
-# 💻 Executando em ambiente de desenvolvimento
+```bash
+uvicorn main:app --reload
+```
 
-Depois de instalar as dependências:
+### 3. Iniciar o frontend
+
+Na raiz do repositório:
 
 ```bash
 npm run dev
 ```
 
-O Vite iniciará o servidor de desenvolvimento.
+Endereços locais padrão:
 
-Normalmente será exibido no terminal um endereço semelhante a:
+- Site: http://localhost:5173
+- Painel administrativo: http://localhost:5173/admin
+- API: http://localhost:8000
+- Documentação interativa da API: http://localhost:8000/docs
+- Verificação de saúde: http://localhost:8000/api/health
 
-```text
-http://localhost:5173
+O frontend e o backend devem estar em execução simultaneamente.
+
+## API
+
+A documentação OpenAPI também fica disponível em `/docs` quando a API está ativa.
+
+| Método | Endpoint | Acesso | Descrição |
+|---|---|---|---|
+| GET | `/api/health` | Público | Verifica a disponibilidade da API. |
+| GET | `/api/servicos` | Público | Retorna a lista de serviços. |
+| POST | `/api/auth/login` | Público | Autentica o administrador e retorna um token. |
+| POST | `/api/orcamentos` | Público | Registra uma solicitação de orçamento. |
+| GET | `/api/orcamentos` | Administrador | Lista solicitações com paginação e filtros. |
+| GET | `/api/orcamentos/{id}` | Administrador | Consulta os dados de uma solicitação. |
+| PUT | `/api/orcamentos/{id}` | Administrador | Atualiza os dados de uma solicitação. |
+| PATCH | `/api/orcamentos/{id}/status` | Administrador | Atualiza o status e registra a alteração. |
+| GET | `/api/orcamentos/{id}/historico` | Administrador | Consulta o histórico de atendimento. |
+| GET | `/api/orcamentos/auditoria` | Administrador | Consulta eventos mínimos de auditoria, inclusive exclusões. |
+| DELETE | `/api/orcamentos/{id}` | Administrador | Exclui uma solicitação. |
+
+A listagem administrativa aceita os parâmetros `page`, `limit`, `busca`, `tipo`, `cidade`, `status`, `data_inicio` e `data_fim` (datas no formato `YYYY-MM-DD`). As rotas administrativas exigem o cabeçalho `Authorization: Bearer <token>`.
+
+## Testes e integração contínua
+
+Execute os testes do backend com o ambiente virtual ativo, dentro da pasta `backend/`:
+
+```bash
+pytest -q tests
 ```
 
-Abra o endereço no navegador.
-
----
-
-# 🏗️ Backend
-
-O formulário de orçamento foi estruturado para enviar os dados para uma API.
-
-Atualmente, o front-end utiliza:
-
-```text
-POST /api/orcamentos
-```
-
-A URL base da API é definida através de:
-
-```env
-VITE_API_URL
-```
-
-Exemplo:
-
-```text
-http://localhost:8000/api/orcamentos
-```
-
-O backend será desenvolvido nas próximas etapas do projeto.
-
----
-
-# 📦 Build para produção
-
-Para gerar a versão otimizada do projeto:
+Execute a compilação do frontend na raiz:
 
 ```bash
 npm run build
 ```
 
-Os arquivos finais serão gerados na pasta:
+O GitHub Actions executa automaticamente:
 
-```text
-dist/
-```
+- Instalação das dependências e build do frontend.
+- Instalação das dependências de desenvolvimento e testes do backend.
 
-Para visualizar localmente a versão de produção:
+O workflow é acionado em pushes para `main` e branches `feat/**`, além de pull requests direcionados à `main`.
 
-```bash
-npm run preview
-```
+## Segurança e configuração
 
----
+- Segredos devem existir somente em variáveis de ambiente ou no gerenciador de secrets do ambiente de execução.
+- Não versione arquivos `.env`, senhas, tokens ou chaves privadas.
+- Configure `FRONTEND_URL` ou `FRONTEND_URLS` (lista separada por vírgulas) somente com as origens autorizadas do frontend, no formato `https://dominio.com`, sem caminhos, credenciais ou curingas. Em produção, a API rejeita origens HTTP e endereços locais.
+- Em produção, defina `APP_ENV=production`. A API exige uma `SECRET_KEY` forte (mínimo de 32 bytes) e um `ADMIN_PASSWORD_HASH` Argon2 configurado.
+- A API adiciona cabeçalhos básicos de proteção (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` e `Cache-Control: no-store`). Em `APP_ENV=production`, também envia HSTS (`Strict-Transport-Security`) e desativa Swagger, ReDoc e o endpoint OpenAPI públicos. O servidor de hospedagem ainda deve configurar HTTPS e uma política CSP adequada ao frontend.
+- Utilize HTTPS e uma chave JWT forte e exclusiva fora do ambiente local.
+- O SQLite é a configuração padrão para desenvolvimento. Antes de operar em produção, avalie um banco gerenciado e persistente.
+- O limitador atual protege o formulário público (5 envios/minuto por IP) e o login (5 tentativas/15 minutos por IP) em cada processo da API. É uma proteção inicial em memória; em produção com múltiplas instâncias, substitua por um limitador compartilhado (por exemplo, Redis) e configure proxy confiável antes de usar IP encaminhado.
+- Antes de disponibilizar publicamente, implemente e valide proteção adicional contra spam, backups, monitoramento e política de retenção de dados.
+- Utilize somente imagens, depoimentos, métricas e informações comerciais reais e autorizadas. Imagens ilustrativas não devem ser apresentadas como registros de obras executadas.
 
-# 📱 Responsividade
-
-O projeto foi desenvolvido para funcionar em diferentes tamanhos de tela:
-
-* Desktop
-* Notebook
-* Tablet
-* Smartphone
-
-A área administrativa e a área do cliente, que serão desenvolvidas posteriormente, terão prioridade de experiência em dispositivos móveis.
-
----
-
-# 🔐 Segurança
-
-O projeto está sendo desenvolvido pensando em segurança desde o início.
-
-As próximas etapas deverão contemplar:
-
-* Autenticação de usuários
-* Controle de acesso
-* Proteção de rotas
-* Validação de dados
-* Variáveis de ambiente
-* Proteção da API
-* Controle de uploads
-* Armazenamento seguro de documentos
-* Controle de permissões
-* Registro de atividades
-* Boas práticas relacionadas à LGPD
-
-Informações sensíveis não devem ser armazenadas diretamente no front-end.
-
----
-
-# 🧭 Próximas etapas
-
-O site institucional representa apenas a primeira etapa do projeto.
-
-A evolução planejada transforma o site em uma plataforma digital para relacionamento e gestão de clientes e obras.
-
-## Fase 1 — Captação de clientes
-
-* [ ] Criar backend
-* [ ] Criar banco de dados
-* [ ] Implementar API de orçamentos
-* [ ] Salvar solicitações
-* [ ] Enviar notificações por e-mail
-* [ ] Integrar notificações via WhatsApp
-* [ ] Validar dados enviados pelo formulário
-
----
-
-## Fase 2 — Área administrativa
-
-* [ ] Criar autenticação administrativa
-* [ ] Criar dashboard
-* [ ] Listar solicitações
-* [ ] Visualizar detalhes do cliente
-* [ ] Alterar status do atendimento
-* [ ] Registrar histórico de contatos
-* [ ] Gerenciar clientes
-* [ ] Gerenciar orçamentos
-
-Fluxo inicial:
-
-```text
-Novo
- ↓
-Em análise
- ↓
-Em contato
- ↓
-Visita agendada
- ↓
-Visita realizada
- ↓
-Orçamento em elaboração
- ↓
-Orçamento enviado
- ↓
-Negociação
- ↓
-Aprovado / Não fechado
-```
-
----
-
-## Fase 3 — Área do cliente
-
-Criar uma área exclusiva para clientes.
-
-O cliente poderá acompanhar pelo celular:
-
-* Orçamento
-* Contrato
-* Pagamentos
-* Cronograma
-* Etapas da obra
-* Fotos
-* Documentos
-* Mensagens
-* Solicitações de alteração
-
----
-
-## Fase 4 — Contratos e pagamentos
-
-* [ ] Gerenciamento de contratos
-* [ ] Geração de documentos
-* [ ] Assinatura digital
-* [ ] Integração com gateway de pagamento
-* [ ] Pix
-* [ ] Controle de parcelas
-* [ ] Registro automático de pagamentos
-* [ ] Histórico financeiro
-
-Os dados de cartão não serão armazenados diretamente pela aplicação.
-
----
-
-## Fase 5 — Gestão das obras
-
-Criar uma área para acompanhamento de cada obra.
-
-### Informações planejadas
-
-* Cliente
-* Endereço
-* Valor
-* Prazo
-* Data de início
-* Previsão de término
-* Responsáveis
-* Etapas
-* Cronograma
-* Fotos
-* Documentos
-* Atualizações
-
-Exemplo:
-
-```text
-OBRA #0001
-
-Reforma Residencial
-
-████████░░ 80%
-
-✓ Preparação
-✓ Demolição
-✓ Instalações
-✓ Revestimentos
-● Pintura
-○ Finalização
-○ Entrega
-```
-
----
-
-## Fase 6 — Pós-venda
-
-Após a conclusão da obra:
-
-* [ ] Solicitar avaliação
-* [ ] Registrar nota do cliente
-* [ ] Registrar depoimento
-* [ ] Solicitar autorização para utilização de fotos
-* [ ] Solicitar autorização para publicação do depoimento
-* [ ] Criar histórico do cliente
-* [ ] Estruturar portfólio de obras reais
-
----
-
-# 🔄 Fluxo planejado do cliente
-
-```text
-VISITANTE
-    ↓
-SITE
-    ↓
-SOLICITA ORÇAMENTO
-    ↓
-LEAD
-    ↓
-ATENDIMENTO
-    ↓
-QUALIFICAÇÃO
-    ↓
-VISITA / LEVANTAMENTO
-    ↓
-ORÇAMENTO
-    ↓
-APROVAÇÃO
-    ↓
-CONTRATO
-    ↓
-PAGAMENTO
-    ↓
-OBRA
-    ↓
-ACOMPANHAMENTO
-    ↓
-CONCLUSÃO
-    ↓
-AVALIAÇÃO
-    ↓
-PÓS-VENDA
-```
-
----
-
-# 🎯 Objetivo do projeto
-
-O objetivo da BS Construtora é evoluir de um site institucional para uma experiência digital completa, permitindo que o cliente acompanhe sua relação com a empresa de forma simples, rápida e transparente.
-
-A plataforma deverá permitir que grande parte da jornada seja realizada pelo celular, desde a solicitação inicial de orçamento até o acompanhamento da obra, pagamentos, conclusão e avaliação dos serviços.
-
----
-
-# 📌 Status do projeto
-
-**Em desenvolvimento 🚧**
-
-### Atualmente
-
-🟢 Site institucional
-🟢 Design responsivo
-🟢 Apresentação de serviços
-🟢 Seção de projetos
-🟢 Formulário de orçamento
-🟢 Integração preparada com API
+## Roadmap
 
 ### Em desenvolvimento
+- [x] Filtros por intervalo de datas na listagem administrativa.
+- [x] Edição dos dados da solicitação pelo painel administrativo.
+- [x] Confirmação explícita antes de excluir uma solicitação.
+- [ ] Política de retenção e exportação controlada da trilha de auditoria (registro mínimo de exclusões já implementado).
+- [ ] Notificações de novas solicitações.
+- [ ] Testes de integração ponta a ponta.
 
-🟡 Backend
-🟡 Banco de dados
-🟡 Sistema de orçamentos
-🟡 Área administrativa
-🟡 Área do cliente
-🟡 Pagamentos
-🟡 Gestão de obras
-🟡 Pós-venda
+### Evolução do produto
+- [ ] Cadastro e gestão de clientes.
+- [ ] Associação entre clientes, solicitações e obras.
+- [ ] Cadastro e acompanhamento de obras.
+- [ ] Etapas, cronogramas e progresso das obras.
+- [ ] Área autenticada do cliente.
 
----
+### Operação e publicação
+- [ ] Estratégia formal e versionada de migrações de banco.
+- [ ] Deploy de homologação e produção.
+- [ ] Backups, monitoramento e documentação operacional.
+- [ ] Política de privacidade e adequação à LGPD.
 
-## 👩‍💻 Desenvolvimento
+## Autoria
 
-Projeto desenvolvido por **Stefany Viveiros**.
+Desenvolvido por **Stefany Viveiros Barboza**.
 
----
-
-## 📄 Licença
-
-Este projeto é destinado ao uso da BS Construtora.
-
-O código, identidade visual, conteúdos, imagens e demais materiais relacionados ao projeto não devem ser reutilizados comercialmente sem autorização dos responsáveis.
+- GitHub: [@Stefany-viveiros](https://github.com/Stefany-viveiros)
+- Repositório: [BS-Construtora](https://github.com/Stefany-viveiros/BS-Construtora)
