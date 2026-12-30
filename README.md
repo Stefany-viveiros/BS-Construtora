@@ -34,7 +34,8 @@ O projeto está organizado em duas aplicações integradas:
 - Busca por nome e filtros por tipo de projeto, cidade e status.
 - Consulta detalhada e edição dos dados de cada solicitação.
 - Atualização do status do atendimento.
-- Histórico de alterações com data, responsável e observação.
+- Histórico de alterações de status com data, responsável e observação.
+- Registro independente e mínimo de exclusões administrativas, sem copiar dados pessoais do cliente.
 
 ### Fluxo de atendimento
 
@@ -211,6 +212,7 @@ A documentação OpenAPI também fica disponível em `/docs` quando a API está 
 | PUT | `/api/orcamentos/{id}` | Administrador | Atualiza os dados de uma solicitação. |
 | PATCH | `/api/orcamentos/{id}/status` | Administrador | Atualiza o status e registra a alteração. |
 | GET | `/api/orcamentos/{id}/historico` | Administrador | Consulta o histórico de atendimento. |
+| GET | `/api/orcamentos/auditoria` | Administrador | Consulta eventos mínimos de auditoria, inclusive exclusões. |
 | DELETE | `/api/orcamentos/{id}` | Administrador | Exclui uma solicitação. |
 
 A listagem administrativa aceita os parâmetros `page`, `limit`, `busca`, `tipo`, `cidade`, `status`, `data_inicio` e `data_fim` (datas no formato `YYYY-MM-DD`). As rotas administrativas exigem o cabeçalho `Authorization: Bearer <token>`.
@@ -255,7 +257,7 @@ O workflow é acionado em pushes para `main` e branches `feat/**`, além de pull
 - [x] Filtros por intervalo de datas na listagem administrativa.
 - [x] Edição dos dados da solicitação pelo painel administrativo.
 - [x] Confirmação explícita antes de excluir uma solicitação.
-- [ ] Trilha de auditoria independente e retenção controlada para exclusões.
+- [ ] Política de retenção e exportação controlada da trilha de auditoria (registro mínimo de exclusões já implementado).
 - [ ] Notificações de novas solicitações.
 - [ ] Testes de integração ponta a ponta.
 
