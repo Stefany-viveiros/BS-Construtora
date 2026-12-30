@@ -643,6 +643,8 @@ function App() {
               <img
                 src="https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1400&q=85"
                 alt="Construção civil"
+                loading="lazy"
+                decoding="async"
               />
 
               <div className="company-badge">
@@ -752,11 +754,13 @@ function App() {
                 ].map((item) => (
                   <button
                     key={item}
+                    type="button"
                     className={
                       filter === item
                         ? 'active'
                         : ''
                     }
+                    aria-pressed={filter === item}
                     onClick={() => setFilter(item)}
                   >
                     {item}
@@ -778,6 +782,8 @@ function App() {
                   <img
                     src={project.image}
                     alt={project.title}
+                    loading="lazy"
+                    decoding="async"
                   />
 
                   <div className="project-overlay">
