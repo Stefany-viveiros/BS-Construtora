@@ -7,7 +7,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from database import Base, get_db
-from main import app, parse_allowed_origins
+from main import app, api_documentation_enabled, parse_allowed_origins
 from security import get_current_admin
 
 
@@ -492,6 +492,25 @@ def test_api_responses_include_baseline_security_headers(client):
     assert response.headers["Cache-Control"] == "no-store"
 
 
+def test_api_documentation_is_disabled_only_in_production():
+    assert api_documentation_enabled("development") is True
+    assert api_documentation_enabled("test") is True
+    assert api_documentation_enabled("production") is False
+    assert api_documentation_enabled("prod") is False
+
+
+def test_production_api_responses_include_hsts_header(client, monkeypatch):
+    import main
+
+    monkeypatch.setattr(main, "APP_ENV", "production")
+    response = client.get("/api/health")
+
+    assert response.status_code == 200
+    assert response.headers["Strict-Transport-Security"] == (
+        "max-age=31536000; includeSubDomains"
+    )
+
+
 def test_admin_mutation_endpoints_require_authentication(client):
     created = client.post("/api/orcamentos", json=valid_budget()).json()
 
@@ -525,8 +544,6 @@ def test_public_budget_submission_is_rate_limited(client):
         app.state.testing = True
 
     assert all(response.status_code == 201 for response in responses[:5])
-    assert responses[5].status_code == 429
-    assert int(responses[5].headers["Retry-After"]) > 0
     assert responses[5].status_code == 429
     assert int(responses[5].headers["Retry-After"]) > 0
 
