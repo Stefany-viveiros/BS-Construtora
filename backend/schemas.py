@@ -105,3 +105,13 @@ class HistoricoOrcamentoResponse(BaseModel):
     alterado_por: str
     created_at: datetime
     model_config = ConfigDict(from_attributes=True)
+
+
+class AuditoriaOrcamentoResponse(BaseModel):
+    id: int
+    orcamento_id: int
+    acao: str
+    descricao: str
+    alterado_por: str
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
